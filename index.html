@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My-Caido — Bug Bounty & Pentest Toolkit</title>
+<meta name="description" content="A Caido-based web/API pentest toolkit: passive & active scanning workflows, 30+ payload sets, OWASP+ vulnerability explainers, a 300+ item pentest checklist, and a step-by-step usage guide." />
+<link rel="stylesheet" href="assets/style.css?v=7" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🛡️</span>
+    <div>
+      <h1>My-<span class="mono">Caido</span></h1>
+      <p class="tagline">Bug Bounty &amp; Pentest Toolkit</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="overview" class="active">Overview</button>
+    <button data-view="checklist">Checklist</button>
+    <button data-view="vulns">Vulnerabilities</button>
+    <button data-view="payloads">Payloads</button>
+    <button data-view="workflows">Workflows</button>
+    <button data-view="guide">Guide</button>
+    <button data-view="coverage">Coverage</button>
+    <button data-view="resources">Resources</button>
+  </nav>
+</header>
+
+<div class="legal">
+  ⚠️ <strong>Authorized testing only.</strong> Use on your own systems, legal labs
+  (PortSwigger, Juice Shop, TryHackMe, HackTheBox, VulnHub), or targets within a written
+  bug-bounty / pentest scope. Testing without permission is illegal.
+</div>
+
+<main id="app">
+  <!-- Overview -->
+  <section id="view-overview" class="view active">
+    <div class="hero">
+      <h2>Turn Caido into a complete bug-hunting workbench.</h2>
+      <p>Passive workflows flag vulnerabilities automatically as you browse. Active workflows prove
+         them with many payload variants. A deep payload library, OWASP-plus explainers, and a
+         <strong>300+ item pentest checklist</strong> teach you to <strong>find, prove, and fix</strong>
+         each bug — the way an attacker and a defender both see it.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="cards">
+      <div class="card clickable" data-go="checklist"><h3>✅ Pentest checklist</h3><p>300+ checks across 12 areas — web, API, mobile,
+        cloud, network/AD, LLM/AI, red team and more — grouped by phase, tagged with OWASP/CWE/ATT&amp;CK, tickable with saved progress.</p></div>
+      <div class="card clickable" data-go="workflows"><h3>🟢🔴 Scan workflows</h3><p>Passive detectors raise Findings automatically;
+        active right-click probers prove XSS, SQLi, SSRF, SSTI, traversal, host-header and more — each tries many variants.</p></div>
+      <div class="card clickable" data-go="payloads"><h3>💣 Payload library</h3><p>Hand-written payloads per attack class, from
+        the OWASP Top 10 to request smuggling, GraphQL, deserialization and prototype pollution — plus links to SecLists &amp; PayloadsAllTheThings.</p></div>
+      <div class="card clickable" data-go="guide"><h3>📖 Step-by-step guide</h3><p>Exactly how to install Caido, load this toolkit,
+        run the plugin and workflows, wire match &amp; replace and HTTPQL — and a full engagement walkthrough.</p></div>
+    </div>
+    <article class="reader" id="overview-reader"></article>
+  </section>
+
+  <!-- Checklist -->
+  <section id="view-checklist" class="view">
+    <div class="chk-toolbar">
+      <input type="search" id="chk-search" placeholder="Search 300+ checks (title or standard tag)…" />
+      <select id="chk-domain"><option value="">All areas</option></select>
+      <select id="chk-sev">
+        <option value="">All severities</option>
+        <option value="critical">Critical</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+        <option value="info">Info</option>
+      </select>
+      <select id="chk-status">
+        <option value="">All items</option>
+        <option value="open">Unchecked only</option>
+        <option value="done">Checked only</option>
+      </select>
+      <span class="chk-progress" id="chk-progress"></span>
+    </div>
+    <div id="chk-list"><p class="muted">Loading checklist…</p></div>
+  </section>
+
+  <!-- Vulnerabilities -->
+  <section id="view-vulns" class="view">
+    <div class="split">
+      <aside class="list">
+        <input type="search" id="vuln-search" placeholder="Filter vulnerabilities…" />
+        <ul id="vuln-list"></ul>
+      </aside>
+      <article class="reader sticky-reader" id="vuln-reader">
+        <p class="muted">Select a vulnerability on the left to read the full explainer — what it is, how it works, how to prove every variant, and how to fix it.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Payloads -->
+  <section id="view-payloads" class="view">
+    <div class="split">
+      <aside class="list">
+        <input type="search" id="payload-search" placeholder="Filter payloads…" />
+        <div id="payload-list"></div>
+      </aside>
+      <article class="reader sticky-reader" id="payload-reader">
+        <p class="muted">Select a payload set to view it. Use the <strong>Copy all</strong> button to grab the whole list.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Workflows -->
+  <section id="view-workflows" class="view">
+    <div class="wf-legend">
+      <span><span class="badge passive">passive</span> run automatically as you browse</span>
+      <span><span class="badge active">active</span> you right-click a request to run</span>
+      <span><span class="badge convert">convert</span> transform a value in-place</span>
+    </div>
+    <input id="wf-search" class="wf-searchbox" type="search" placeholder="Filter scans by name or what they do…" autocomplete="off">
+    <div id="workflow-list"></div>
+  </section>
+
+  <!-- Guide -->
+  <section id="view-guide" class="view">
+    <article class="reader" id="guide-reader"><p class="muted">Loading guide…</p></article>
+  </section>
+
+  <!-- Coverage -->
+  <section id="view-coverage" class="view">
+    <article class="reader" id="coverage-reader"><p class="muted">Loading coverage matrix…</p></article>
+  </section>
+
+  <!-- Resources -->
+  <section id="view-resources" class="view">
+    <article class="reader" id="resources-reader"><p class="muted">Loading resources…</p></article>
+  </section>
+</main>
+
+<footer>
+  <p>My-Caido toolkit · <a href="https://github.com/praneeth132006/My-Caido-" target="_blank" rel="noopener">GitHub</a>
+     · Built for learning. Read the code, break it, improve it. Checklist progress is saved in your browser.</p>
+</footer>
+
+<script src="assets/app.js?v=7"></script>
+</body>
+</html>

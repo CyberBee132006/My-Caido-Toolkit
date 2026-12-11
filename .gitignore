@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+*.zip
+plugin_package.zip
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Logs & local notes
+*.log
+scratch/
+notes-local/
+
+# Secrets — never commit real engagement data
+*.env
+.env*
+collab-secrets.txt
+targets-private.txt

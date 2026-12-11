@@ -1,0 +1,1036 @@
+{
+  "vulnerabilities": [
+    {
+      "title": "How to think like an attacker (overview)",
+      "path": "vulnerabilities/00-overview.md",
+      "summary": "This is the mental model that ties all the explainers together. Pentesting isn't running a"
+    },
+    {
+      "title": "API Security (OWASP API Top 10)",
+      "path": "vulnerabilities/api-security.md",
+      "summary": "APIs expose object operations directly and are consumed by clients the attacker controls, so authorization bugs and over-exposure dominate. The OWASP API Security Top 10 is the map: BOLA, broken auth, BOPLA/mass-assignment, resource consumption, BFLA, sensitive business flows, SSRF, misconfig, inventory, unsafe consumption."
+    },
+    {
+      "title": "Identification & Authentication Failures",
+      "path": "vulnerabilities/authentication-failures.md",
+      "summary": "Weaknesses in how the app verifies who you are and keeps you logged in \u2014 weak"
+    },
+    {
+      "title": "Broken Access Control (incl. IDOR)",
+      "path": "vulnerabilities/broken-access-control.md",
+      "summary": "The app lets users do or see things they shouldn't \u2014 read other users' data,"
+    },
+    {
+      "title": "Business Logic Vulnerabilities",
+      "path": "vulnerabilities/business-logic.md",
+      "summary": "The app works exactly as coded, but the design trusts the client or misses an edge case: negative quantities, skipped steps, repeated actions, race windows, price/parameter tampering, or workflow sequence abuse. Scanners miss these; they require understanding the domain."
+    },
+    {
+      "title": "Clickjacking (UI Redress)",
+      "path": "vulnerabilities/clickjacking.md",
+      "summary": "The attacker loads your page in a transparent `<iframe>` on top of their own, lures the victim to click (a game, a \"claim prize\" button), and the click actually hits your \"Delete account\" / \"Transfer\" / \"Authorize\" control. Variants: likejacking, cursorjacking, and **drag-and-drop/`contenteditable`** data theft."
+    },
+    {
+      "title": "Code Review & Dangerous Sinks",
+      "path": "vulnerabilities/code-review-sinks.md",
+      "summary": "White-box review is the fastest way to confirm (or rule out) many bugs. The core technique is **source \u2192 sink** tracing: where does user input enter, and where does it reach something dangerous?"
+    },
+    {
+      "title": "OS Command Injection",
+      "path": "vulnerabilities/command-injection.md",
+      "summary": "User input reaches an operating-system shell, letting the attacker run arbitrary"
+    },
+    {
+      "title": "CORS Misconfiguration",
+      "path": "vulnerabilities/cors.md",
+      "summary": "A too-permissive Cross-Origin Resource Sharing policy lets a malicious website read"
+    },
+    {
+      "title": "CRLF Injection & HTTP Response Splitting",
+      "path": "vulnerabilities/crlf-injection.md",
+      "summary": "If user input is placed into a response header (a redirect `Location`, a `Set-Cookie`, a custom header) without stripping CR/LF, you can inject new header lines \u2014 or a blank line that ends the headers and lets you write a whole fake body (response splitting). Leads to cache poisoning, cookie injection, and header-based XSS."
+    },
+    {
+      "title": "Cryptographic Failures (Sensitive Data Exposure)",
+      "path": "vulnerabilities/cryptographic-failures.md",
+      "summary": "Sensitive data isn't protected properly \u2014 sent/stored in the clear, weakly hashed,"
+    },
+    {
+      "title": "Cross-Site Request Forgery (CSRF)",
+      "path": "vulnerabilities/csrf.md",
+      "summary": "A malicious site makes the victim's browser send an authenticated state-changing"
+    },
+    {
+      "title": "DOM Clobbering",
+      "path": "vulnerabilities/dom-clobbering.md",
+      "summary": "Browsers expose elements with `id`/`name` as global properties and on `document`. If a page reads `window.config` or `document.getElementById('x')`-style globals that an attacker can \"clobber\" with injected markup, you can override those values \u2014 even where `<script>` is blocked (sanitized HTML, no-JS sinks)."
+    },
+    {
+      "title": "File Inclusion (LFI & RFI)",
+      "path": "vulnerabilities/file-inclusion.md",
+      "summary": "When an application builds a file path from user input (`?page=about`, `?lang=en`) and hands it to an include/read function, an attacker can redirect it: read `/etc/passwd` and source code (LFI), or pull in a remote script (RFI). It is the \"read/execute a file\" sibling of [path traversal](path-traversal.md)."
+    },
+    {
+      "title": "File Upload Vulnerabilities",
+      "path": "vulnerabilities/file-upload-vulnerabilities.md",
+      "summary": "The app lets users upload files but doesn't properly restrict type, content, or where they're stored/served \u2014 letting an attacker upload a web shell (RCE), stored XSS, or malicious documents. OWASP: A05/A03 \u00b7 CWE-434."
+    },
+    {
+      "title": "GraphQL Vulnerabilities",
+      "path": "vulnerabilities/graphql-vulnerabilities.md",
+      "summary": "GraphQL exposes a flexible query language; misconfigured servers leak their whole schema, skip authorization per-field, and allow batching/nesting abuse. Most bugs are classic (IDOR, injection) wearing a GraphQL costume. OWASP API: API1/API3/API4."
+    },
+    {
+      "title": "HTTP Host Header Attacks",
+      "path": "vulnerabilities/host-header-attacks.md",
+      "summary": "Frameworks read the `Host` header to build links, pick a virtual host, or route. If the app trusts it blindly, an attacker who changes it can redirect generated links to their own domain, reach internal vhosts, or bypass front-end access controls."
+    },
+    {
+      "title": "HTTP Parameter Pollution (HPP)",
+      "path": "vulnerabilities/http-parameter-pollution.md",
+      "summary": "HTTP doesn't define what happens with `?id=1&id=2`. PHP takes the last, ASP concatenates (`1,2`), others take the first. When a security control and the app parse duplicates differently, you slip a payload past the control."
+    },
+    {
+      "title": "IDOR / Broken Object-Level Authorization (BOLA)",
+      "path": "vulnerabilities/idor.md",
+      "summary": "The app uses an id from the request to fetch an object but never checks that this user may access that object \u2014 so changing the id reads or edits someone else's data. The single most common and impactful API bug. OWASP API: API1 \u00b7 CWE-639."
+    },
+    {
+      "title": "Insecure Deserialization",
+      "path": "vulnerabilities/insecure-deserialization.md",
+      "summary": "The app turns attacker-controlled bytes back into live objects. By crafting the serialized data (a \"gadget chain\"), an attacker can trigger code execution, auth bypass, or DoS. OWASP: A08 Software & Data Integrity \u00b7 CWE-502."
+    },
+    {
+      "title": "JWT (JSON Web Token) Attacks",
+      "path": "vulnerabilities/jwt-attacks.md",
+      "summary": "A JWT is `header.payload.signature`, base64url-encoded, carrying claims (user, role, exp). Security rests entirely on the signature check. Weak verification lets an attacker rewrite claims."
+    },
+    {
+      "title": "LDAP & XPath Injection",
+      "path": "vulnerabilities/ldap-xpath-injection.md",
+      "summary": "Apps that authenticate or search against an LDAP directory or an XML document build a filter/query string from user input. Unsanitised input lets you alter the logic \u2014 e.g. turn a login filter into \"always true\", or enumerate attributes/nodes."
+    },
+    {
+      "title": "Mass Assignment (Autobinding)",
+      "path": "vulnerabilities/mass-assignment.md",
+      "summary": "Frameworks that auto-bind request JSON/form data straight onto a model (Rails `update_attributes`, Spring data binding, Node ORMs, Django forms) will set *any* attribute present in the payload unless fields are allow-listed. Add the hidden ones and you escalate privilege or tamper with data."
+    },
+    {
+      "title": "OAuth 2.0, OIDC & SAML (SSO) Attacks",
+      "path": "vulnerabilities/oauth-saml-sso.md",
+      "summary": "OAuth2/OIDC and SAML let a third party prove who you are. The flows have many moving parts (redirects, tokens, assertions, signatures) and are a rich source of account-takeover bugs when any step is validated loosely."
+    },
+    {
+      "title": "Open Redirect",
+      "path": "vulnerabilities/open-redirect.md",
+      "summary": "The app redirects users to a URL taken from a parameter without validating it, so"
+    },
+    {
+      "title": "Path Traversal / Local File Inclusion (LFI)",
+      "path": "vulnerabilities/path-traversal.md",
+      "summary": "User input used in a file path lets the attacker escape the intended directory and"
+    },
+    {
+      "title": "Prototype Pollution (JavaScript)",
+      "path": "vulnerabilities/prototype-pollution.md",
+      "summary": "An attacker injects properties into Object.prototype, so every object in the app suddenly inherits attacker-controlled values \u2014 leading to auth bypass, XSS, or RCE depending on the \"gadget\" that reads them. CWE-1321."
+    },
+    {
+      "title": "Race Conditions (TOCTOU)",
+      "path": "vulnerabilities/race-conditions.md",
+      "summary": "Two requests hit a \"check then act\" window simultaneously, so a limit that should apply once applies many times \u2014 redeeming a coupon N times, spending the same balance twice, brute-forcing an OTP. CWE-362."
+    },
+    {
+      "title": "Rate Limiting & Anti-Automation",
+      "path": "vulnerabilities/rate-limiting-and-anti-automation.md",
+      "summary": "Sensitive actions (login, OTP/2FA, password reset, coupon redemption, API calls, signup) must be throttled per-account and per-IP. When they aren't \u2014 or the limit is trivially bypassed \u2014 automation wins."
+    },
+    {
+      "title": "Recon & Content Discovery Methodology",
+      "path": "vulnerabilities/recon-methodology.md",
+      "summary": "Reconnaissance builds the picture: domains, subdomains, hosts, technologies, endpoints, parameters, hidden files, and the app's roles and flows. More surface mapped = more places a bug can hide."
+    },
+    {
+      "title": "HTTP Request Smuggling (Desync)",
+      "path": "vulnerabilities/request-smuggling.md",
+      "summary": "A front-end proxy and a back-end server disagree about where one request ends and the next begins, so an attacker \"smuggles\" a hidden request that poisons other users' traffic. CWE-444."
+    },
+    {
+      "title": "Security Misconfiguration",
+      "path": "vulnerabilities/security-misconfiguration.md",
+      "summary": "The app/stack is insecure not because of a coding bug but because it's set up"
+    },
+    {
+      "title": "Session Management Weaknesses",
+      "path": "vulnerabilities/session-management.md",
+      "summary": "After login the server issues a session token (cookie or bearer). If that token is predictable, leaked, not rotated, or never expired, an attacker can ride the victim's session."
+    },
+    {
+      "title": "SQL Injection (SQLi)",
+      "path": "vulnerabilities/sqli.md",
+      "summary": "User input is concatenated into a SQL query, letting the attacker change the"
+    },
+    {
+      "title": "Server-Side Request Forgery (SSRF)",
+      "path": "vulnerabilities/ssrf.md",
+      "summary": "You make the server send HTTP(S)/other requests to a destination you choose \u2014"
+    },
+    {
+      "title": "Server-Side Template Injection (SSTI)",
+      "path": "vulnerabilities/ssti.md",
+      "summary": "User input is embedded into a server-side template that is then evaluated, letting"
+    },
+    {
+      "title": "Subdomain Takeover",
+      "path": "vulnerabilities/subdomain-takeover.md",
+      "summary": "A `CNAME` (or A/NS) record points `blog.example.com` at a third-party service (S3, GitHub Pages, Heroku, Azure, Fastly\u2026). If that resource is deleted but the DNS record stays (\"dangling\"), anyone can register the resource name and now controls `blog.example.com`."
+    },
+    {
+      "title": "Vulnerable & Outdated Components",
+      "path": "vulnerabilities/vulnerable-components.md",
+      "summary": "Modern apps are mostly third-party code. An outdated jQuery, Log4j, Struts, nginx, WordPress plugin or npm package with a public exploit can hand over the whole app regardless of how good your own code is."
+    },
+    {
+      "title": "WAF & Filter Bypass",
+      "path": "vulnerabilities/waf-bypass.md",
+      "summary": "A WAF is a signature/heuristic layer in front of the app. It reduces noise but is not a fix \u2014 almost every class has documented bypasses. Treating the WAF as the control (not the code) is the real vulnerability."
+    },
+    {
+      "title": "Web Cache Poisoning & Deception",
+      "path": "vulnerabilities/web-cache-poisoning.md",
+      "summary": "- **Cache poisoning**: you send an unkeyed input (a header the cache ignores when building its key) that changes the cached response \u2014 e.g. `X-Forwarded-Host` reflected into a `<script src>`. The cache stores your poisoned copy and serves it to every later visitor."
+    },
+    {
+      "title": "WebSocket Security (incl. CSWSH)",
+      "path": "vulnerabilities/websocket-security.md",
+      "summary": "WebSockets (`ws://`/`wss://`) are long-lived, full-duplex channels opened via an HTTP upgrade handshake. They inherit the handshake's authentication (cookies) but are **not** protected by SameSite or CORS the way normal requests are \u2014 so they have their own CSRF-like problem."
+    },
+    {
+      "title": "XS-Leaks (Cross-Site Leaks)",
+      "path": "vulnerabilities/xs-leaks.md",
+      "summary": "SOP stops a site reading another origin's responses, but observable *side effects* \u2014 timing, frame counts, HTTP status, cache behaviour, error events \u2014 leak yes/no bits about the victim's state on another site. Chained, these bits deanonymize users or extract data."
+    },
+    {
+      "title": "Cross-Site Scripting (XSS)",
+      "path": "vulnerabilities/xss.md",
+      "summary": "The app includes attacker-controlled data in a page without proper encoding, so"
+    },
+    {
+      "title": "XML External Entity (XXE) Injection",
+      "path": "vulnerabilities/xxe.md",
+      "summary": "An XML parser that processes external entities lets an attacker read local files,"
+    }
+  ],
+  "payloads": [
+    {
+      "category": "api",
+      "name": "methodology",
+      "path": "payloads/api/methodology.md",
+      "type": "md",
+      "description": "API testing methodology (REST / OWASP API Top 10)",
+      "count": 0
+    },
+    {
+      "category": "auth-bypass",
+      "name": "techniques",
+      "path": "payloads/auth-bypass/techniques.md",
+      "type": "md",
+      "description": "Authentication & authorization bypass \u2014 techniques",
+      "count": 0
+    },
+    {
+      "category": "cache-poisoning",
+      "name": "payloads",
+      "path": "payloads/cache-poisoning/payloads.txt",
+      "type": "txt",
+      "description": "Web Cache Poisoning \u2014 get a shared cache to store your malicious response and serve it to others. Find unkeyed inputs, then poison.",
+      "count": 8
+    },
+    {
+      "category": "command-injection",
+      "name": "payloads",
+      "path": "payloads/command-injection/payloads.txt",
+      "type": "txt",
+      "description": "OS command injection. Inject into params that reach a shell (ping, convert, export, dns...).",
+      "count": 38
+    },
+    {
+      "category": "cors",
+      "name": "payloads",
+      "path": "payloads/cors/payloads.txt",
+      "type": "txt",
+      "description": "CORS Misconfiguration \u2014 test which Origins the server trusts. Watch the Access-Control-Allow-Origin / -Credentials response headers.",
+      "count": 6
+    },
+    {
+      "category": "crlf",
+      "name": "payloads",
+      "path": "payloads/crlf/payloads.txt",
+      "type": "txt",
+      "description": "CRLF injection / HTTP response splitting. Inject into params reflected into response HEADERS",
+      "count": 12
+    },
+    {
+      "category": "deserialization",
+      "name": "payloads",
+      "path": "payloads/deserialization/payloads.txt",
+      "type": "txt",
+      "description": "Insecure Deserialization \u2014 recognise & exploit serialized blobs. Detect the format first, then build a gadget chain with the right tool.",
+      "count": 3
+    },
+    {
+      "category": "file-upload",
+      "name": "payloads",
+      "path": "payloads/file-upload/payloads.txt",
+      "type": "txt",
+      "description": "Malicious File Upload \u2014 get a shell or stored XSS past upload filters.",
+      "count": 20
+    },
+    {
+      "category": "fuzz-wordlists",
+      "name": "common-params",
+      "path": "payloads/fuzz-wordlists/common-params.txt",
+      "type": "txt",
+      "description": "Common hidden parameters to fuzz (use with Arjun or Caido Automate).",
+      "count": 86
+    },
+    {
+      "category": "fuzz-wordlists",
+      "name": "sensitive-files",
+      "path": "payloads/fuzz-wordlists/sensitive-files.txt",
+      "type": "txt",
+      "description": "High-value files/paths to probe (content discovery). Pair with feroxbuster/ffuf + SecLists.",
+      "count": 64
+    },
+    {
+      "category": "graphql",
+      "name": "payloads",
+      "path": "payloads/graphql/payloads.txt",
+      "type": "txt",
+      "description": "GraphQL \u2014 introspection, injection, batching & abuse. Send to /graphql (POST JSON).",
+      "count": 11
+    },
+    {
+      "category": "headers",
+      "name": "payloads",
+      "path": "payloads/headers/payloads.txt",
+      "type": "txt",
+      "description": "Header-based attacks \u2014 inject via HTTP headers (host, forwarded, override).",
+      "count": 21
+    },
+    {
+      "category": "idor",
+      "name": "methodology",
+      "path": "payloads/idor/methodology.md",
+      "type": "md",
+      "description": "IDOR / Broken Object-Level Authorization \u2014 methodology",
+      "count": 0
+    },
+    {
+      "category": "jwt",
+      "name": "techniques",
+      "path": "payloads/jwt/techniques.md",
+      "type": "md",
+      "description": "JWT attacks \u2014 techniques & test payloads",
+      "count": 0
+    },
+    {
+      "category": "ldap-xpath",
+      "name": "payloads",
+      "path": "payloads/ldap-xpath/payloads.txt",
+      "type": "txt",
+      "description": "LDAP & XPath Injection \u2014 inject into directory/XML queries (login forms, search).",
+      "count": 14
+    },
+    {
+      "category": "lfi-traversal",
+      "name": "payloads",
+      "path": "payloads/lfi-traversal/payloads.txt",
+      "type": "txt",
+      "description": "Path traversal / Local File Inclusion. Inject into file/path/template/include params.",
+      "count": 32
+    },
+    {
+      "category": "mass-assignment",
+      "name": "payloads",
+      "path": "payloads/mass-assignment/payloads.txt",
+      "type": "txt",
+      "description": "Mass Assignment / Autobinding \u2014 send extra fields the app binds to the model without a whitelist. Add these to JSON/form bodies.",
+      "count": 16
+    },
+    {
+      "category": "nosqli",
+      "name": "payloads",
+      "path": "payloads/nosqli/payloads.txt",
+      "type": "txt",
+      "description": "NoSQL injection (MongoDB and similar). Try in JSON bodies and query params.",
+      "count": 15
+    },
+    {
+      "category": "oauth",
+      "name": "techniques",
+      "path": "payloads/oauth/techniques.md",
+      "type": "md",
+      "description": "OAuth 2.0 / SSO attacks",
+      "count": 0
+    },
+    {
+      "category": "open-redirect",
+      "name": "payloads",
+      "path": "payloads/open-redirect/payloads.txt",
+      "type": "txt",
+      "description": "Open redirect. Inject into url/next/return/redirect/dest params. EVIL = a host you control.",
+      "count": 27
+    },
+    {
+      "category": "prototype-pollution",
+      "name": "payloads",
+      "path": "payloads/prototype-pollution/payloads.txt",
+      "type": "txt",
+      "description": "Prototype Pollution (JavaScript) \u2014 poison Object.prototype, then trigger a gadget. Client-side (DOM) and server-side (Node).",
+      "count": 9
+    },
+    {
+      "category": "race-condition",
+      "name": "methodology",
+      "path": "payloads/race-condition/methodology.md",
+      "type": "md",
+      "description": "Race conditions (TOCTOU)",
+      "count": 0
+    },
+    {
+      "category": "request-smuggling",
+      "name": "payloads",
+      "path": "payloads/request-smuggling/payloads.txt",
+      "type": "txt",
+      "description": "HTTP Request Smuggling \u2014 desync front-end vs back-end parsing. Use Burp/Caido repeater with raw mode; DO NOT url-decode. Confirm with timing.",
+      "count": 22
+    },
+    {
+      "category": "sqli",
+      "name": "auth-bypass",
+      "path": "payloads/sqli/auth-bypass.txt",
+      "type": "txt",
+      "description": "SQL injection \u2014 authentication bypass payloads.",
+      "count": 22
+    },
+    {
+      "category": "sqli",
+      "name": "blind",
+      "path": "payloads/sqli/blind.txt",
+      "type": "txt",
+      "description": "SQL injection \u2014 blind (boolean & time based). No visible data output.",
+      "count": 18
+    },
+    {
+      "category": "sqli",
+      "name": "error-based",
+      "path": "payloads/sqli/error-based.txt",
+      "type": "txt",
+      "description": "SQL injection \u2014 error-based detection & extraction.",
+      "count": 19
+    },
+    {
+      "category": "sqli",
+      "name": "union",
+      "path": "payloads/sqli/union.txt",
+      "type": "txt",
+      "description": "SQL injection \u2014 UNION-based extraction.",
+      "count": 14
+    },
+    {
+      "category": "ssrf",
+      "name": "bypasses",
+      "path": "payloads/ssrf/bypasses.txt",
+      "type": "txt",
+      "description": "SSRF filter bypasses \u2014 when http://127.0.0.1 / localhost is blocked. Pair with ssrf/targets.txt.",
+      "count": 27
+    },
+    {
+      "category": "ssrf",
+      "name": "targets",
+      "path": "payloads/ssrf/targets.txt",
+      "type": "txt",
+      "description": "SSRF \u2014 internal targets, cloud metadata, and filter bypasses.",
+      "count": 34
+    },
+    {
+      "category": "ssti",
+      "name": "payloads",
+      "path": "payloads/ssti/payloads.txt",
+      "type": "txt",
+      "description": "Server-Side Template Injection. Inject, then watch for the math to be EVALUATED.",
+      "count": 23
+    },
+    {
+      "category": "xss",
+      "name": "basic",
+      "path": "payloads/xss/basic.txt",
+      "type": "txt",
+      "description": "XSS \u2014 basic payloads by context. Replace ALERT marker as needed.",
+      "count": 36
+    },
+    {
+      "category": "xss",
+      "name": "csp-bypass",
+      "path": "payloads/xss/csp-bypass.txt",
+      "type": "txt",
+      "description": "XSS under CSP \u2014 ideas to get script execution when a Content-Security-Policy exists. Read the policy first (response header / meta).",
+      "count": 7
+    },
+    {
+      "category": "xss",
+      "name": "dom-sinks",
+      "path": "payloads/xss/dom-sinks.txt",
+      "type": "txt",
+      "description": "DOM-based XSS \u2014 sources & sinks reference + payloads.",
+      "count": 5
+    },
+    {
+      "category": "xss",
+      "name": "mutation",
+      "path": "payloads/xss/mutation.txt",
+      "type": "txt",
+      "description": "Mutation XSS (mXSS) & filter-evasion \u2014 payloads that mutate into live script after the browser/ sanitizer \"fixes\" the HTML.",
+      "count": 11
+    },
+    {
+      "category": "xss",
+      "name": "polyglots",
+      "path": "payloads/xss/polyglots.txt",
+      "type": "txt",
+      "description": "XSS polyglots \u2014 single payloads that fire in MANY contexts at once.",
+      "count": 7
+    },
+    {
+      "category": "xss",
+      "name": "waf-bypass",
+      "path": "payloads/xss/waf-bypass.txt",
+      "type": "txt",
+      "description": "XSS \u2014 WAF / filter bypass variants.",
+      "count": 32
+    },
+    {
+      "category": "xxe",
+      "name": "payloads",
+      "path": "payloads/xxe/payloads.txt",
+      "type": "txt",
+      "description": "XML External Entity (XXE). Use where the app parses XML (SOAP, SAML, SVG, DOCX, RSS, API XML).",
+      "count": 28
+    }
+  ],
+  "workflows": [
+    {
+      "kind": "passive",
+      "name": "auth-403-bypass",
+      "title": "Automatic 401/403 Bypass Prober",
+      "summary": "When a response comes back 401 (Unauthorized) or 403 (Forbidden), this",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/auth-403-bypass.js"
+    },
+    {
+      "kind": "passive",
+      "name": "cacheable-sensitive-response-detector",
+      "title": "Cacheable Sensitive Response Detector",
+      "summary": "Flags responses that look sensitive (auth'd, contain tokens/PII, or are",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/cacheable-sensitive-response-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "clickjacking-detector",
+      "title": "Clickjacking (framing) Detector",
+      "summary": "Flags HTML pages that can be framed by any site: no X-Frame-Options AND no",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/clickjacking-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "cloud-storage-reference-detector",
+      "title": "Cloud Storage Reference Detector",
+      "summary": "Flags S3 / GCS / Azure Blob URLs in responses. Worth checking each for",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/cloud-storage-reference-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "cookie-prefix-detector",
+      "title": "Session Cookie Prefix / SameSite Detector",
+      "summary": "Inspects Set-Cookie for session/auth cookies and flags missing hardening",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/cookie-prefix-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "cookie-security-flags",
+      "title": "Cookie Security Flags",
+      "summary": "Inspects Set-Cookie headers and reports cookies missing the Secure,",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/cookie-security-flags.js"
+    },
+    {
+      "kind": "passive",
+      "name": "cors-misconfig",
+      "title": "CORS Misconfiguration Detector",
+      "summary": "Checks CORS response headers for dangerous combinations:",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/cors-misconfig.js"
+    },
+    {
+      "kind": "passive",
+      "name": "csp-weakness-analyzer",
+      "title": "CSP Weakness Analyzer",
+      "summary": "When a Content-Security-Policy IS present, checks it for weaknesses that",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/csp-weakness-analyzer.js"
+    },
+    {
+      "kind": "passive",
+      "name": "directory-listing-detector",
+      "title": "Directory Listing Detector",
+      "summary": "Flags auto-generated directory index pages (\"Index of /\", Apache/nginx",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/directory-listing-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "error-signature-detector",
+      "title": "Error / Stack-Trace Signature Detector",
+      "summary": "Scans response bodies for tell-tale error signatures: SQL errors (a strong",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/error-signature-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "graphql-introspection-detector",
+      "title": "GraphQL Introspection Detector",
+      "summary": "Flags GraphQL endpoints and, more importantly, responses that reveal the",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/graphql-introspection-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "hsts-weakness-detector",
+      "title": "HSTS Weakness Detector",
+      "summary": "On HTTPS responses, checks Strict-Transport-Security for weaknesses:",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/hsts-weakness-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "http-methods-advertised-detector",
+      "title": "Risky HTTP Methods Advertised",
+      "summary": "Reads the Allow / Access-Control-Allow-Methods headers and flags risky",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/http-methods-advertised-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "insecure-form-action-detector",
+      "title": "Insecure Form Action Detector",
+      "summary": "Flags HTML forms that submit to a plain http:// action (or a login form on",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/insecure-form-action-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "internal-ip-disclosure-detector",
+      "title": "Internal IP / Hostname Disclosure Detector",
+      "summary": "Flags private RFC1918 IPs (10.x, 172.16-31.x, 192.168.x), link-local",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/internal-ip-disclosure-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "jwt-exposure-detector",
+      "title": "JWT Exposure & Weakness Detector",
+      "summary": "Scans request + response headers, cookies and body for JSON Web Tokens",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/jwt-exposure-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "mixed-content-detector",
+      "title": "Mixed Content Detector",
+      "summary": "On an HTTPS page, flags sub-resources loaded over plain HTTP",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/mixed-content-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "open-redirect-sniffer",
+      "title": "Open Redirect Parameter Sniffer",
+      "summary": "Flags requests that carry a classic \"redirect\" parameter (url, next,",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/open-redirect-sniffer.js"
+    },
+    {
+      "kind": "passive",
+      "name": "password-autocomplete-detector",
+      "title": "Password Field Autocomplete Detector",
+      "summary": "Flags password inputs that do NOT disable autocomplete, so browsers (and",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/password-autocomplete-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "reflected-input-detector",
+      "title": "Reflected Input Detector (possible XSS / reflection bugs)",
+      "summary": "Looks at every request's query-string (and simple body) parameter values,",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/reflected-input-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "secrets-in-request-url-detector",
+      "title": "Secrets in Request URL Detector",
+      "summary": "Flags sensitive values carried in the query string (api_key, token,",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/secrets-in-request-url-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "secrets-in-response",
+      "title": "Secrets / Sensitive Data in Responses",
+      "summary": "Scans response bodies (and headers) for hard-coded secrets and sensitive",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/secrets-in-response.js"
+    },
+    {
+      "kind": "passive",
+      "name": "security-headers-audit",
+      "title": "Security Headers Audit",
+      "summary": "Inspects HTML responses and reports which important security-related HTTP",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/security-headers-audit.js"
+    },
+    {
+      "kind": "passive",
+      "name": "sensitive-file-exposure",
+      "title": "Sensitive File / Directory Listing Exposure",
+      "summary": "Detects responses that look like exposed sensitive files or directory",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/sensitive-file-exposure.js"
+    },
+    {
+      "kind": "passive",
+      "name": "sri-missing-detector",
+      "title": "Subresource Integrity (SRI) Missing Detector",
+      "summary": "Flags <script>/<link> that load from a THIRD-PARTY origin without an",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/sri-missing-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "tech-disclosure",
+      "title": "Technology / Version Disclosure",
+      "summary": "Reports response headers that disclose server software and versions",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/tech-disclosure.js"
+    },
+    {
+      "kind": "passive",
+      "name": "websocket-usage-detector",
+      "title": "WebSocket Usage Detector",
+      "summary": "Flags WebSocket upgrades (Upgrade: websocket / 101 Switching Protocols) and",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/websocket-usage-detector.js"
+    },
+    {
+      "kind": "active",
+      "name": "auth-403-bypass",
+      "title": "401/403 Bypass (headers + path + method)",
+      "summary": "Takes a forbidden request (right-click one that returns 401/403) and throws",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/auth-403-bypass.js"
+    },
+    {
+      "kind": "active",
+      "name": "cache-poisoning-prober",
+      "title": "Web Cache Poisoning Prober",
+      "summary": "Sends unkeyed headers (X-Forwarded-Host, X-Forwarded-Scheme,",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/cache-poisoning-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "command-injection-prober",
+      "title": "OS Command Injection Prober (time-based)",
+      "summary": "Injects shell command-separators followed by a time delay into each query",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/command-injection-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "cors-active-test",
+      "title": "CORS Active Test",
+      "summary": "Re-sends the selected request with a series of attacker-controlled Origin",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/cors-active-test.js"
+    },
+    {
+      "kind": "active",
+      "name": "crlf-injection-prober",
+      "title": "CRLF Injection / Response Splitting Prober",
+      "summary": "Injects encoded CR/LF sequences carrying a custom header + canary into",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/crlf-injection-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "csrf-token-check-prober",
+      "title": "CSRF Protection Check",
+      "summary": "For a state-changing request, re-sends it three ways and reports if the",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/csrf-token-check-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "graphql-introspection-prober",
+      "title": "GraphQL Introspection Prober",
+      "summary": "Sends a full introspection query to the selected (GraphQL) endpoint. If the",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/graphql-introspection-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "host-header-injection",
+      "title": "Host Header Injection",
+      "summary": "Re-sends the request with a poisoned Host (and X-Forwarded-Host) header and",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/host-header-injection.js"
+    },
+    {
+      "kind": "active",
+      "name": "http-method-tamper-prober",
+      "title": "HTTP Method Tamper Prober",
+      "summary": "Re-sends the request with alternate methods (OPTIONS, PUT, DELETE, PATCH,",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/http-method-tamper-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "idor-prober",
+      "title": "IDOR / BOLA Prober (numeric id walk)",
+      "summary": "Finds numeric identifiers in the path or query (\u2026/user/1004, ?id=1004),",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/idor-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "jwt-none-prober",
+      "title": "JWT alg:none / Signature-Strip Prober",
+      "summary": "Finds a JWT in the request (Authorization: Bearer / cookie), rebuilds it",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/jwt-none-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "ldap-injection-prober",
+      "title": "LDAP Injection Prober",
+      "summary": "Injects LDAP metacharacters/filters ( *  )(  |  &  (|(uid=*)) ) into",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/ldap-injection-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "lfi-rfi-prober",
+      "title": "Local/Remote File Inclusion (LFI / RFI) Prober",
+      "summary": "Tests file-ish parameters for LFI (read local files via traversal + PHP",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/lfi-rfi-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "nosql-injection-prober",
+      "title": "NoSQL Injection Prober",
+      "summary": "Tests params for MongoDB-style operator injection ([$ne], [$gt], [$regex])",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/nosql-injection-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "open-redirect-prober",
+      "title": "Open Redirect Prober",
+      "summary": "Injects a set of \"evil host\" payloads into redirect-style parameters and",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/open-redirect-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "parameter-pollution-prober",
+      "title": "HTTP Parameter Pollution Prober",
+      "summary": "Sends the same parameter twice with different values (?id=1&id=2) and",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/parameter-pollution-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "path-traversal-prober",
+      "title": "Path Traversal / LFI Prober",
+      "summary": "Injects directory-traversal sequences into each query parameter to try to",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/path-traversal-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "rate-limit-prober",
+      "title": "Rate-Limit / Brute-Force Guard Prober",
+      "summary": "Fires a short burst of identical requests and reports whether the server",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/rate-limit-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "session-token-analysis-prober",
+      "title": "Session Token Analysis",
+      "summary": "Requests the endpoint several times and collects the session cookies the",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/session-token-analysis-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "sqli-prober",
+      "title": "SQL Injection Prober (error + boolean + time based)",
+      "summary": "For each query parameter of the selected request, runs three detection",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/sqli-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "ssrf-prober",
+      "title": "SSRF Prober",
+      "summary": "Injects internal/metadata URLs into URL-like parameters and looks for",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/ssrf-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "ssti-prober",
+      "title": "Server-Side Template Injection (SSTI) Prober",
+      "summary": "Injects template-engine math expressions into each query parameter and",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/ssti-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "subdomain-takeover-prober",
+      "title": "Subdomain Takeover Fingerprint Prober",
+      "summary": "Fetches the host and matches the response against known \"dangling service\"",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/subdomain-takeover-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "xpath-injection-prober",
+      "title": "XPath Injection Prober",
+      "summary": "Injects XPath boolean/true payloads ( ' or '1'='1 ,  ' or 1=1 or '' =' )",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xpath-injection-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "xss-attribute-context-prober",
+      "title": "XSS Variant: HTML Attribute Context",
+      "summary": "Tests reflection that lands INSIDE an HTML attribute value (e.g.",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xss-attribute-context-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "xss-dom-sink-scanner",
+      "title": "XSS Variant: DOM Sink Scanner",
+      "summary": "Fetches the response and scans the inline/linked JS for dangerous DOM sinks",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xss-dom-sink-scanner.js"
+    },
+    {
+      "kind": "active",
+      "name": "xss-header-prober",
+      "title": "XSS Variant: Header-Based Reflection",
+      "summary": "Some apps reflect request headers into the page (User-Agent, Referer,",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xss-header-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "xss-polyglot-prober",
+      "title": "XSS Variant: Polyglot (multi-context)",
+      "summary": "Fires battle-tested polyglot payloads that break out of MANY contexts at",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xss-polyglot-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "xss-prober",
+      "title": "XSS Prober (reflected, context-aware)",
+      "summary": "For the selected request, injects a set of XSS canary payloads into each",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xss-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "xss-script-context-prober",
+      "title": "XSS Variant: JavaScript / <script> Context",
+      "summary": "Tests reflection that lands INSIDE a <script> block or an inline JS string",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xss-script-context-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "xss-waf-bypass-prober",
+      "title": "XSS Variant: WAF / Filter Bypass",
+      "summary": "When a plain payload is blocked/encoded, this tries obfuscated variants",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xss-waf-bypass-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "xxe-prober",
+      "title": "XXE (XML External Entity) Prober",
+      "summary": "If the request body is XML (or the endpoint accepts XML), it injects a",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/xxe-prober.js"
+    },
+    {
+      "kind": "convert",
+      "name": "base64-encode-decode",
+      "title": "Base64 Encode / Decode (auto)",
+      "summary": "Use in Match & Replace or a Convert node to transform the selected value.",
+      "run": "Use in Match & Replace / a Convert node",
+      "path": "caido/workflows/convert/base64-encode-decode.js"
+    },
+    {
+      "kind": "convert",
+      "name": "jwt-alg-none",
+      "title": "JWT \"alg:none\" Forger",
+      "summary": "Takes a JWT (paste/select the token as input) and produces a forged token",
+      "run": "Use in Match & Replace / a Convert node",
+      "path": "caido/workflows/convert/jwt-alg-none.js"
+    },
+    {
+      "kind": "convert",
+      "name": "url-encode-all",
+      "title": "URL-Encode (full / double)",
+      "summary": "Percent-encodes EVERY character of the input (not just reserved ones), which",
+      "run": "Use in Match & Replace / a Convert node",
+      "path": "caido/workflows/convert/url-encode-all.js"
+    },
+    {
+      "kind": "convert",
+      "name": "waf-bypass-encoder",
+      "title": "WAF Bypass Multi-Encoder",
+      "summary": "Takes your payload and outputs it in several encodings on separate lines so",
+      "run": "Use in Match & Replace / a Convert node",
+      "path": "caido/workflows/convert/waf-bypass-encoder.js"
+    },
+    {
+      "kind": "convert",
+      "name": "xss-polyglot",
+      "title": "XSS Polyglot Wrapper",
+      "summary": "Wraps your selected input/marker into a battle-tested XSS polyglot \u2014 a",
+      "run": "Use in Match & Replace / a Convert node",
+      "path": "caido/workflows/convert/xss-polyglot.js"
+    }
+  ]
+}

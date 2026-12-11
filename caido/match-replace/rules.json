@@ -1,0 +1,60 @@
+{
+  "_comment": "Reference copy of the Match & Replace rules documented in README.md. Recreate these in Caido (Tamper -> Match & Replace). Regex uses Caido's engine; $1 is a capture group backreference.",
+  "rules": [
+    {
+      "name": "Tag test traffic",
+      "section": "RequestHeader",
+      "match": "^(Host:.*)$",
+      "replace": "$1\r\nX-Bug-Test: caido-toolkit",
+      "enabledByDefault": false,
+      "note": "Filter your own requests in Search with req.raw.cont:\"X-Bug-Test\""
+    },
+    {
+      "name": "403 bypass XFF",
+      "section": "RequestHeader",
+      "match": "^(Host:.*)$",
+      "replace": "$1\r\nX-Forwarded-For: 127.0.0.1",
+      "enabledByDefault": false,
+      "note": "Quick IP-trust access-control test"
+    },
+    {
+      "name": "Strip If-None-Match",
+      "section": "RequestHeader",
+      "match": "^If-None-Match:.*$",
+      "replace": "",
+      "enabledByDefault": false,
+      "note": "Avoid 304s so you always see full responses"
+    },
+    {
+      "name": "Inject attacker Origin",
+      "section": "RequestHeader",
+      "match": "^(Host:.*)$",
+      "replace": "$1\r\nOrigin: https://evil-oob.example",
+      "enabledByDefault": false,
+      "note": "Surface CORS behaviour (passive CORS workflow flags it)"
+    },
+    {
+      "name": "Unhide hidden inputs",
+      "section": "ResponseBody",
+      "match": "type=[\"']hidden[\"']",
+      "replace": "type=\"text\"",
+      "enabledByDefault": false,
+      "note": "Edit UI-locked fields (price/qty/role) for logic testing"
+    },
+    {
+      "name": "Remove disabled attribute",
+      "section": "ResponseBody",
+      "match": "disabled",
+      "replace": "",
+      "enabledByDefault": false
+    },
+    {
+      "name": "Drop CSP (local confirm only)",
+      "section": "ResponseHeader",
+      "match": "^Content-Security-Policy:.*$",
+      "replace": "",
+      "enabledByDefault": false,
+      "note": "Confirms a reflected payload executes; server unchanged; report encoding issue, not this"
+    }
+  ]
+}

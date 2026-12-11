@@ -1,0 +1,4582 @@
+{
+  "generatedFrom": "My Cyber Checklist",
+  "counts": {
+    "items": 282,
+    "domains": 12
+  },
+  "domains": [
+    {
+      "id": "recon",
+      "title": "Recon & Bug Bounty",
+      "icon": "🔭",
+      "desc": "Finding every asset a target owns before testing: subdomains, IPs, cloud, code, old endpoints.",
+      "depth": "full",
+      "standards": [
+        "PTES Intelligence Gathering",
+        "OSSTMM",
+        "MITRE ATT&CK Reconnaissance (TA0043)"
+      ],
+      "methodology": [
+        "Read program policy & scope",
+        "Map the organisation (ASN, acquisitions)",
+        "Enumerate subdomains",
+        "Resolve & probe live hosts",
+        "Fingerprint tech & screenshot",
+        "Collect URLs, JS & parameters",
+        "Hunt leaks (GitHub, buckets)",
+        "Prioritise targets → test"
+      ],
+      "phases": [
+        {
+          "id": "policy",
+          "title": "Program & scope",
+          "desc": "Understand what you are allowed to test before sending a single packet."
+        },
+        {
+          "id": "org",
+          "title": "Organisation mapping",
+          "desc": "Find the company's root domains, IP ranges and acquisitions."
+        },
+        {
+          "id": "subs",
+          "title": "Subdomain enumeration",
+          "desc": "Passive and active discovery of every hostname."
+        },
+        {
+          "id": "hosts",
+          "title": "Live hosts & services",
+          "desc": "Which hosts answer, on which ports, running what."
+        },
+        {
+          "id": "content",
+          "title": "Content & URL discovery",
+          "desc": "Paths, old URLs, JavaScript files and parameters."
+        },
+        {
+          "id": "leaks",
+          "title": "Leaks & exposures",
+          "desc": "Secrets and data exposed outside the main app."
+        },
+        {
+          "id": "prio",
+          "title": "Prioritise & track",
+          "desc": "Pick the juiciest targets and keep notes."
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "title": "Web Application",
+      "icon": "🌐",
+      "desc": "Testing websites and web apps for the full OWASP range: auth, access control, injection, logic and more.",
+      "depth": "full",
+      "standards": [
+        "OWASP WSTG v4.2",
+        "OWASP Top 10 2021",
+        "OWASP ASVS",
+        "PTES",
+        "NIST SP 800-115"
+      ],
+      "methodology": [
+        "Pre-engagement & scope",
+        "Recon",
+        "Map the application",
+        "Config & deployment",
+        "Authentication",
+        "Sessions",
+        "Authorization",
+        "Input & injection",
+        "Client-side",
+        "Business logic",
+        "Advanced attacks",
+        "Report & retest"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "recon",
+          "title": "Recon",
+          "desc": "Passive information about the app before touching it hard."
+        },
+        {
+          "id": "map",
+          "title": "Mapping & discovery",
+          "desc": "Crawl the app, list every page, parameter, role and feature."
+        },
+        {
+          "id": "config",
+          "title": "Config & deployment",
+          "desc": "Server, TLS, headers, exposed files and admin panels."
+        },
+        {
+          "id": "auth",
+          "title": "Authentication",
+          "desc": "Login, signup, password reset, MFA, SSO."
+        },
+        {
+          "id": "session",
+          "title": "Session management",
+          "desc": "Cookies, tokens, logout and session lifetime."
+        },
+        {
+          "id": "authz",
+          "title": "Authorization",
+          "desc": "Can a user reach data or actions that are not theirs?"
+        },
+        {
+          "id": "input",
+          "title": "Input validation & injection",
+          "desc": "Every place user input reaches a database, shell, template or parser."
+        },
+        {
+          "id": "client",
+          "title": "Client-side",
+          "desc": "Browser-side issues: XSS sinks, CORS, clickjacking, postMessage."
+        },
+        {
+          "id": "logic",
+          "title": "Business logic",
+          "desc": "Abusing the rules of the app: prices, limits, workflows, races."
+        },
+        {
+          "id": "files",
+          "title": "Files & uploads",
+          "desc": "File upload, download and path handling."
+        },
+        {
+          "id": "adv",
+          "title": "Advanced",
+          "desc": "Cache, request smuggling, host header, deserialization."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "title": "API (REST / GraphQL / WS)",
+      "icon": "🔌",
+      "desc": "Testing APIs directly: object-level auth, mass assignment, rate limits, GraphQL and WebSockets.",
+      "depth": "full",
+      "standards": [
+        "OWASP API Security Top 10 2023",
+        "OWASP WSTG",
+        "PTES"
+      ],
+      "methodology": [
+        "Get docs / collect traffic",
+        "Build endpoint inventory",
+        "Test authentication",
+        "Test object-level auth (BOLA)",
+        "Test function-level auth",
+        "Test properties & mass assignment",
+        "Test limits & resource use",
+        "Injection & SSRF",
+        "GraphQL / WebSocket specifics",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "discover",
+          "title": "Discovery & documentation",
+          "desc": "Find specs, versions, hidden and old endpoints."
+        },
+        {
+          "id": "auth",
+          "title": "Authentication",
+          "desc": "API keys, JWTs, OAuth tokens."
+        },
+        {
+          "id": "authz",
+          "title": "Authorization",
+          "desc": "BOLA, BFLA and property-level access."
+        },
+        {
+          "id": "input",
+          "title": "Input & injection",
+          "desc": "Injection, SSRF, parser issues."
+        },
+        {
+          "id": "limits",
+          "title": "Rate limits & resources",
+          "desc": "Abuse of volume, size and expensive operations."
+        },
+        {
+          "id": "graphql",
+          "title": "GraphQL",
+          "desc": "Introspection, batching, nested queries, field auth."
+        },
+        {
+          "id": "ws",
+          "title": "WebSockets",
+          "desc": "Handshake origin checks and message-level auth."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "mobile",
+      "title": "Mobile (Android / iOS)",
+      "icon": "📱",
+      "desc": "Static and dynamic testing of mobile apps and their backends.",
+      "depth": "checklist",
+      "standards": [
+        "OWASP MASVS v2",
+        "OWASP MASTG",
+        "OWASP Mobile Top 10 2024"
+      ],
+      "methodology": [
+        "Get the build & set up device",
+        "Static analysis",
+        "Storage & crypto",
+        "Network & TLS",
+        "Platform interaction",
+        "Resilience",
+        "Backend API tests",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "static",
+          "title": "Static analysis",
+          "desc": "Decompile and read the app package."
+        },
+        {
+          "id": "storage",
+          "title": "Data storage & crypto",
+          "desc": "What the app saves on the device and how."
+        },
+        {
+          "id": "network",
+          "title": "Network communication",
+          "desc": "TLS, pinning and API traffic."
+        },
+        {
+          "id": "platform",
+          "title": "Platform interaction",
+          "desc": "Intents, deep links, WebViews, permissions."
+        },
+        {
+          "id": "auth",
+          "title": "Auth & sessions",
+          "desc": "Local auth, biometrics, token handling."
+        },
+        {
+          "id": "resilience",
+          "title": "Resilience",
+          "desc": "Root/jailbreak detection, tampering, debugging."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "cloud",
+      "title": "Cloud (AWS / Azure / GCP / K8s)",
+      "icon": "☁️",
+      "desc": "Configuration review and testing of cloud accounts, identities, storage and containers.",
+      "depth": "checklist",
+      "standards": [
+        "CIS Benchmarks",
+        "MITRE ATT&CK Cloud",
+        "CSA CCM"
+      ],
+      "methodology": [
+        "Scope accounts & get read access",
+        "Identity & IAM review",
+        "Storage exposure",
+        "Compute & network",
+        "Logging & monitoring",
+        "Containers & Kubernetes",
+        "Serverless",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "iam",
+          "title": "Identity & IAM",
+          "desc": "Users, roles, policies and privilege paths."
+        },
+        {
+          "id": "storage",
+          "title": "Storage",
+          "desc": "Buckets, blobs, snapshots, databases."
+        },
+        {
+          "id": "compute",
+          "title": "Compute & network",
+          "desc": "VMs, metadata service, security groups."
+        },
+        {
+          "id": "k8s",
+          "title": "Containers & Kubernetes",
+          "desc": "Images, RBAC, pods, secrets."
+        },
+        {
+          "id": "logging",
+          "title": "Logging & detection",
+          "desc": "Can the defenders see you?"
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "title": "Network & Active Directory",
+      "icon": "🖧",
+      "desc": "External and internal infrastructure testing, including Windows Active Directory.",
+      "depth": "checklist",
+      "standards": [
+        "PTES",
+        "NIST SP 800-115",
+        "OSSTMM",
+        "MITRE ATT&CK Enterprise"
+      ],
+      "methodology": [
+        "Scope & ROE",
+        "Host discovery",
+        "Port & service scan",
+        "Vulnerability identification",
+        "Service-specific testing",
+        "AD enumeration",
+        "Privilege escalation paths",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "discovery",
+          "title": "Discovery & scanning",
+          "desc": "Hosts, ports, services."
+        },
+        {
+          "id": "services",
+          "title": "Service testing",
+          "desc": "SMB, SSH, RDP, DBs, web panels, SNMP."
+        },
+        {
+          "id": "ad",
+          "title": "Active Directory",
+          "desc": "Enumeration and common misconfigurations."
+        },
+        {
+          "id": "privesc",
+          "title": "Privilege escalation",
+          "desc": "Local and domain escalation paths."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "title": "LLM & AI Applications",
+      "icon": "🤖",
+      "desc": "Testing chatbots, RAG systems and AI agents for prompt injection, data leaks and unsafe tool use.",
+      "depth": "checklist",
+      "standards": [
+        "OWASP Top 10 for LLM Apps 2025",
+        "MITRE ATLAS",
+        "NIST AI RMF"
+      ],
+      "methodology": [
+        "Understand the AI feature",
+        "Map inputs, tools & data sources",
+        "Prompt injection (direct)",
+        "Indirect injection",
+        "Data leakage",
+        "Excessive agency / tools",
+        "Output handling",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "map",
+          "title": "Mapping the AI system",
+          "desc": "Model, system prompt, tools, RAG sources."
+        },
+        {
+          "id": "inject",
+          "title": "Prompt injection",
+          "desc": "Direct and indirect instructions overriding the app."
+        },
+        {
+          "id": "data",
+          "title": "Data & privacy",
+          "desc": "Leaking prompts, training data, other users' data."
+        },
+        {
+          "id": "agency",
+          "title": "Tools & agency",
+          "desc": "What the model can do on your behalf."
+        },
+        {
+          "id": "output",
+          "title": "Output handling",
+          "desc": "Model output reaching browsers, shells or DBs."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "redteam",
+      "title": "Red Team",
+      "icon": "🎯",
+      "desc": "Objective-based adversary emulation: planning, OPSEC, and measuring detection and response.",
+      "depth": "checklist",
+      "standards": [
+        "MITRE ATT&CK",
+        "TIBER-EU",
+        "CBEST",
+        "Red Team Development & Operations"
+      ],
+      "methodology": [
+        "Objectives & threat profile",
+        "Rules of engagement",
+        "Infrastructure & OPSEC plan",
+        "Reconnaissance",
+        "Initial access",
+        "Persistence & movement",
+        "Act on objectives",
+        "Debrief & purple team"
+      ],
+      "phases": [
+        {
+          "id": "plan",
+          "title": "Planning & ROE",
+          "desc": "Objectives, threat model, legal sign-off, deconfliction."
+        },
+        {
+          "id": "infra",
+          "title": "Infrastructure & OPSEC",
+          "desc": "Planning safe, attributable, controllable infrastructure."
+        },
+        {
+          "id": "ops",
+          "title": "Operations",
+          "desc": "Executing the ATT&CK chain against agreed objectives."
+        },
+        {
+          "id": "debrief",
+          "title": "Debrief",
+          "desc": "Timeline, detections, lessons and purple teaming."
+        }
+      ]
+    },
+    {
+      "id": "thick",
+      "title": "Thick Client / Desktop",
+      "icon": "🖥️",
+      "desc": "Testing installed desktop apps and their communication with servers.",
+      "depth": "checklist",
+      "standards": [
+        "OWASP Desktop App Security Top 10",
+        "OWASP WSTG (for backends)"
+      ],
+      "methodology": [
+        "Info gathering",
+        "Traffic analysis",
+        "Static analysis",
+        "Local storage",
+        "DLL / binary issues",
+        "Server-side tests",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "info",
+          "title": "Info & traffic",
+          "desc": "Architecture and network traffic."
+        },
+        {
+          "id": "local",
+          "title": "Local & binary",
+          "desc": "Files, registry, memory, DLLs."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "iot",
+      "title": "IoT & Hardware",
+      "icon": "📟",
+      "desc": "Devices, firmware, radio and companion apps.",
+      "depth": "checklist",
+      "standards": [
+        "OWASP IoT Top 10",
+        "OWASP ISVS",
+        "OWASP FSTM"
+      ],
+      "methodology": [
+        "Recon device",
+        "Hardware interfaces",
+        "Firmware analysis",
+        "Network services",
+        "Companion app & cloud",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "hw",
+          "title": "Hardware",
+          "desc": "UART, JTAG, flash chips."
+        },
+        {
+          "id": "fw",
+          "title": "Firmware",
+          "desc": "Extracting and reviewing firmware."
+        },
+        {
+          "id": "net",
+          "title": "Network & cloud",
+          "desc": "Device services, update mechanism, cloud APIs."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "wireless",
+      "title": "Wireless",
+      "icon": "📶",
+      "desc": "Wi-Fi and wireless network security assessments.",
+      "depth": "checklist",
+      "standards": [
+        "PTES",
+        "NIST SP 800-153"
+      ],
+      "methodology": [
+        "Scope SSIDs & locations",
+        "Survey",
+        "Encryption review",
+        "Enterprise auth review",
+        "Guest isolation",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "wifi",
+          "title": "Wi-Fi testing",
+          "desc": "Survey, encryption, segmentation."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "title": "Source Code Review",
+      "icon": "🧾",
+      "desc": "White-box review to find vulnerabilities directly in code.",
+      "depth": "checklist",
+      "standards": [
+        "OWASP Code Review Guide",
+        "OWASP ASVS",
+        "CWE Top 25"
+      ],
+      "methodology": [
+        "Understand architecture",
+        "Run SAST & secret scanners",
+        "Review entry points",
+        "Trace data to sinks",
+        "Review auth & crypto",
+        "Dependencies (SCA)",
+        "Report"
+      ],
+      "phases": [
+        {
+          "id": "pre",
+          "title": "Pre-engagement",
+          "desc": "Scope, rules of engagement, accounts and setup before any testing."
+        },
+        {
+          "id": "review",
+          "title": "Review",
+          "desc": "Manual and automated code review."
+        },
+        {
+          "id": "report",
+          "title": "Reporting & retest",
+          "desc": "Write findings, rate severity, deliver, and verify fixes."
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "global",
+      "title": "Every page (global)",
+      "icon": "🌍",
+      "desc": "Checks that apply site-wide: headers, TLS, cookies, errors."
+    },
+    {
+      "id": "login",
+      "title": "Login",
+      "icon": "🔑",
+      "desc": "Sign-in form, SSO buttons, remember-me."
+    },
+    {
+      "id": "signup",
+      "title": "Signup / Registration",
+      "icon": "📝",
+      "desc": "Account creation and email verification."
+    },
+    {
+      "id": "reset",
+      "title": "Forgot / Reset password",
+      "icon": "♻️",
+      "desc": "Reset request, reset link, new password form."
+    },
+    {
+      "id": "mfa",
+      "title": "MFA / OTP",
+      "icon": "🔢",
+      "desc": "One-time codes, authenticator apps, backup codes."
+    },
+    {
+      "id": "oauth",
+      "title": "OAuth / SSO",
+      "icon": "🪪",
+      "desc": "\"Login with Google/GitHub\", SAML, OIDC."
+    },
+    {
+      "id": "logout",
+      "title": "Logout & session",
+      "icon": "🚪",
+      "desc": "Logout button and session lifetime."
+    },
+    {
+      "id": "profile",
+      "title": "Profile / Account settings",
+      "icon": "👤",
+      "desc": "Edit email, phone, password, avatar, delete account."
+    },
+    {
+      "id": "search",
+      "title": "Search & filters",
+      "icon": "🔍",
+      "desc": "Search box, sorting, filters, pagination."
+    },
+    {
+      "id": "product",
+      "title": "Product / item pages",
+      "icon": "🛍️",
+      "desc": "Item details, IDs in URLs."
+    },
+    {
+      "id": "cart",
+      "title": "Cart",
+      "icon": "🛒",
+      "desc": "Add/remove items, quantities, coupons."
+    },
+    {
+      "id": "checkout",
+      "title": "Checkout & payment",
+      "icon": "💳",
+      "desc": "Address, payment, order confirmation."
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews / Comments",
+      "icon": "💬",
+      "desc": "User-generated content shown to others."
+    },
+    {
+      "id": "upload",
+      "title": "File upload / download",
+      "icon": "📎",
+      "desc": "Avatars, documents, imports, exports."
+    },
+    {
+      "id": "contact",
+      "title": "Contact / Support forms",
+      "icon": "✉️",
+      "desc": "Forms that send email or create tickets."
+    },
+    {
+      "id": "invite",
+      "title": "Invites / Teams / Sharing",
+      "icon": "👥",
+      "desc": "Inviting users, roles, sharing links."
+    },
+    {
+      "id": "admin",
+      "title": "Admin panel",
+      "icon": "🛠️",
+      "desc": "Back-office and privileged functions."
+    },
+    {
+      "id": "url",
+      "title": "URL fetch / webhooks / import",
+      "icon": "🔗",
+      "desc": "Anything where the server fetches a URL you give it."
+    },
+    {
+      "id": "redirect",
+      "title": "Redirects",
+      "icon": "↪️",
+      "desc": "returnUrl, next=, continue= parameters."
+    },
+    {
+      "id": "chat",
+      "title": "Chat / AI assistant",
+      "icon": "🤖",
+      "desc": "Live chat, AI bot, messaging."
+    },
+    {
+      "id": "api",
+      "title": "API endpoints",
+      "icon": "🔌",
+      "desc": "JSON / GraphQL endpoints behind the UI."
+    }
+  ],
+  "features": [
+    {
+      "id": "graphql",
+      "title": "GraphQL",
+      "desc": "App uses a GraphQL endpoint"
+    },
+    {
+      "id": "ws",
+      "title": "WebSockets",
+      "desc": "Real-time features over ws:// or wss://"
+    },
+    {
+      "id": "upload",
+      "title": "File uploads",
+      "desc": "Users can upload files"
+    },
+    {
+      "id": "payments",
+      "title": "Payments / e-commerce",
+      "desc": "Cart, checkout, coupons, wallets"
+    },
+    {
+      "id": "oauth",
+      "title": "OAuth / SSO",
+      "desc": "Third-party or enterprise login"
+    },
+    {
+      "id": "jwt",
+      "title": "JWT tokens",
+      "desc": "Authorization: Bearer eyJ…"
+    },
+    {
+      "id": "mfa",
+      "title": "MFA / OTP",
+      "desc": "Two-factor or one-time codes"
+    },
+    {
+      "id": "multitenant",
+      "title": "Multi-tenant / teams",
+      "desc": "Organisations, workspaces, roles"
+    },
+    {
+      "id": "urlfetch",
+      "title": "Server fetches URLs",
+      "desc": "Webhooks, imports, link previews, PDF generation"
+    },
+    {
+      "id": "xml",
+      "title": "XML / SOAP / SVG parsing",
+      "desc": "Server parses XML-based input"
+    },
+    {
+      "id": "templates",
+      "title": "User-controlled templates",
+      "desc": "Email templates, custom pages, reports"
+    },
+    {
+      "id": "llm",
+      "title": "AI / LLM feature",
+      "desc": "Chatbot, summariser, AI agent"
+    },
+    {
+      "id": "cdn",
+      "title": "CDN / caching layer",
+      "desc": "Cloudflare, Akamai, Fastly, Varnish"
+    }
+  ],
+  "items": [
+    {
+      "id": "recon-read-policy",
+      "title": "Read the program policy: scope, exclusions, safe harbour, rules",
+      "domain": "recon",
+      "phase": "policy",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-test-accounts",
+      "title": "Create accounts with your platform alias (e.g. you@wearehackerone.com)",
+      "domain": "recon",
+      "phase": "policy",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-known-issues",
+      "title": "Note known issues / non-qualifying vulns to avoid duplicates",
+      "domain": "recon",
+      "phase": "policy",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-root-domains",
+      "title": "Find root domains (whois, reverse whois, certificates)",
+      "domain": "recon",
+      "phase": "org",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1596"
+      }
+    },
+    {
+      "id": "recon-asn",
+      "title": "Find ASNs and IP ranges owned by the organisation",
+      "domain": "recon",
+      "phase": "org",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1590"
+      }
+    },
+    {
+      "id": "recon-acquisitions",
+      "title": "List acquisitions and brands (if in scope)",
+      "domain": "recon",
+      "phase": "org",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-passive-subs",
+      "title": "Passive subdomain enumeration (CT logs, APIs)",
+      "domain": "recon",
+      "phase": "subs",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1596.003"
+      }
+    },
+    {
+      "id": "recon-active-subs",
+      "title": "Active enumeration: DNS brute-force & permutations",
+      "domain": "recon",
+      "phase": "subs",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1595"
+      }
+    },
+    {
+      "id": "recon-takeover",
+      "title": "Check every CNAME for subdomain takeover",
+      "domain": "recon",
+      "phase": "subs",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-350",
+        "vrt": "Subdomain Takeover"
+      }
+    },
+    {
+      "id": "recon-probe",
+      "title": "Resolve & probe live HTTP(S) hosts",
+      "domain": "recon",
+      "phase": "hosts",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-ports",
+      "title": "Port scan in-scope IPs for non-standard services",
+      "domain": "recon",
+      "phase": "hosts",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1046"
+      }
+    },
+    {
+      "id": "recon-screenshots",
+      "title": "Screenshot every host and triage visually",
+      "domain": "recon",
+      "phase": "hosts",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-tech",
+      "title": "Fingerprint technology & versions",
+      "domain": "recon",
+      "phase": "hosts",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-waf-cdn",
+      "title": "Identify WAF / CDN and find origin IPs",
+      "domain": "recon",
+      "phase": "hosts",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-archive",
+      "title": "Collect historical URLs (Wayback, CommonCrawl, URLScan)",
+      "domain": "recon",
+      "phase": "content",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-crawl",
+      "title": "Crawl live hosts and collect endpoints",
+      "domain": "recon",
+      "phase": "content",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-js",
+      "title": "Download & analyse JavaScript for endpoints and secrets",
+      "domain": "recon",
+      "phase": "content",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-dirs",
+      "title": "Content discovery with wordlists",
+      "domain": "recon",
+      "phase": "content",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-params",
+      "title": "Parameter discovery",
+      "domain": "recon",
+      "phase": "content",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-gf",
+      "title": "Sort URLs by likely bug class (redirect, ssrf, idor, sqli patterns)",
+      "domain": "recon",
+      "phase": "content",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-github",
+      "title": "GitHub / GitLab dorking for secrets and internal code",
+      "domain": "recon",
+      "phase": "leaks",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1593.003",
+        "cwe": "CWE-798"
+      }
+    },
+    {
+      "id": "recon-buckets",
+      "title": "Find exposed cloud buckets (S3, GCS, Azure Blob)",
+      "domain": "recon",
+      "phase": "leaks",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-284"
+      }
+    },
+    {
+      "id": "recon-dorks",
+      "title": "Google dorks: exposed files, panels, docs",
+      "domain": "recon",
+      "phase": "leaks",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1593.002"
+      }
+    },
+    {
+      "id": "recon-exposed-files",
+      "title": "Mass-check for .git, .env, backups, debug pages",
+      "domain": "recon",
+      "phase": "leaks",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-mobile-apps",
+      "title": "Pull the mobile apps and extract endpoints & keys",
+      "domain": "recon",
+      "phase": "leaks",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-prioritise",
+      "title": "Prioritise: new assets, login/admin panels, old tech, APIs",
+      "domain": "recon",
+      "phase": "prio",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "recon-monitor",
+      "title": "Set up continuous monitoring for new subdomains",
+      "domain": "recon",
+      "phase": "prio",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "web-scope",
+      "title": "Confirm scope, out-of-scope and testing window in writing",
+      "domain": "web",
+      "phase": "pre",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "web-accounts",
+      "title": "Get test accounts for every role (user, admin, tenant A/B)",
+      "domain": "web",
+      "phase": "pre",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "web-setup",
+      "title": "Set up proxy (Burp/Caido), browser profile and logging",
+      "domain": "web",
+      "phase": "pre",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "web-fingerprint",
+      "title": "Fingerprint tech stack, frameworks and versions",
+      "domain": "web",
+      "phase": "recon",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INFO-02",
+        "cwe": "CWE-200"
+      }
+    },
+    {
+      "id": "web-search-dorks",
+      "title": "Search engine & archive discovery (dorks, Wayback)",
+      "domain": "web",
+      "phase": "recon",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INFO-01"
+      }
+    },
+    {
+      "id": "web-js-analysis",
+      "title": "Read JavaScript files for endpoints, secrets and hidden features",
+      "domain": "web",
+      "phase": "recon",
+      "sev": "medium",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INFO-05",
+        "cwe": "CWE-540"
+      }
+    },
+    {
+      "id": "web-robots",
+      "title": "Check robots.txt, sitemap.xml, security.txt, .well-known",
+      "domain": "web",
+      "phase": "recon",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INFO-03"
+      }
+    },
+    {
+      "id": "web-crawl",
+      "title": "Crawl the app as every role and build a site map",
+      "domain": "web",
+      "phase": "map",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INFO-06"
+      }
+    },
+    {
+      "id": "web-content-discovery",
+      "title": "Brute-force hidden directories, files and backups",
+      "domain": "web",
+      "phase": "map",
+      "sev": "medium",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CONF-04",
+        "cwe": "CWE-538"
+      }
+    },
+    {
+      "id": "web-param-discovery",
+      "title": "Discover hidden parameters on key endpoints",
+      "domain": "web",
+      "phase": "map",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "web-entry-points",
+      "title": "List every input: forms, headers, cookies, JSON, uploads",
+      "domain": "web",
+      "phase": "map",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INFO-06"
+      }
+    },
+    {
+      "id": "web-tls",
+      "title": "TLS configuration, HSTS and mixed content",
+      "domain": "web",
+      "phase": "config",
+      "sev": "low",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CRYP-01",
+        "cwe": "CWE-326"
+      }
+    },
+    {
+      "id": "web-headers",
+      "title": "Security headers (CSP, X-Frame-Options, Referrer-Policy…)",
+      "domain": "web",
+      "phase": "config",
+      "sev": "low",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CONF-14",
+        "cwe": "CWE-693"
+      }
+    },
+    {
+      "id": "web-methods",
+      "title": "HTTP methods (PUT, DELETE, TRACE) and method override",
+      "domain": "web",
+      "phase": "config",
+      "sev": "low",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CONF-06",
+        "cwe": "CWE-650"
+      }
+    },
+    {
+      "id": "web-errors",
+      "title": "Verbose errors and stack traces",
+      "domain": "web",
+      "phase": "config",
+      "sev": "low",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ERRH-01",
+        "cwe": "CWE-209"
+      }
+    },
+    {
+      "id": "web-exposed-files",
+      "title": "Exposed .git, .env, backups, config and debug endpoints",
+      "domain": "web",
+      "phase": "config",
+      "sev": "high",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CONF-04",
+        "cwe": "CWE-538"
+      }
+    },
+    {
+      "id": "web-admin-panels",
+      "title": "Find exposed admin / management interfaces",
+      "domain": "web",
+      "phase": "config",
+      "sev": "medium",
+      "pages": [
+        "admin",
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CONF-05"
+      }
+    },
+    {
+      "id": "web-subdomain-takeover",
+      "title": "Subdomain takeover via dangling DNS",
+      "domain": "web",
+      "phase": "config",
+      "sev": "high",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CONF-10",
+        "cwe": "CWE-350"
+      }
+    },
+    {
+      "id": "web-cloud-storage",
+      "title": "Public cloud storage buckets used by the app",
+      "domain": "web",
+      "phase": "config",
+      "sev": "high",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CONF-11",
+        "cwe": "CWE-284"
+      }
+    },
+    {
+      "id": "web-user-enum",
+      "title": "Username / email enumeration (messages, timing, status codes)",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "low",
+      "pages": [
+        "login",
+        "signup",
+        "reset"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-IDNT-04",
+        "cwe": "CWE-204"
+      }
+    },
+    {
+      "id": "web-rate-limit",
+      "title": "Brute-force protection: rate limiting & account lockout",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "medium",
+      "pages": [
+        "login",
+        "reset",
+        "mfa"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHN-03",
+        "cwe": "CWE-307"
+      }
+    },
+    {
+      "id": "web-weak-password",
+      "title": "Weak password policy and default credentials",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "medium",
+      "pages": [
+        "signup",
+        "reset",
+        "login",
+        "admin"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHN-07",
+        "cwe": "CWE-521"
+      }
+    },
+    {
+      "id": "web-creds-transport",
+      "title": "Credentials sent over HTTP or in URLs",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "medium",
+      "pages": [
+        "login"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHN-01",
+        "cwe": "CWE-319"
+      }
+    },
+    {
+      "id": "web-auth-bypass",
+      "title": "Authentication bypass (direct page access, response tampering)",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "critical",
+      "pages": [
+        "login",
+        "admin"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHN-04",
+        "cwe": "CWE-288"
+      }
+    },
+    {
+      "id": "web-registration",
+      "title": "Registration flaws: duplicate accounts, unverified email, role in signup",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "medium",
+      "pages": [
+        "signup"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-IDNT-02",
+        "cwe": "CWE-287"
+      }
+    },
+    {
+      "id": "web-reset-poisoning",
+      "title": "Password reset link poisoning (Host header)",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "high",
+      "pages": [
+        "reset"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHN-09",
+        "cwe": "CWE-640"
+      }
+    },
+    {
+      "id": "web-reset-token",
+      "title": "Reset token: predictable, reusable, leaked, never expires",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "high",
+      "pages": [
+        "reset"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHN-09",
+        "cwe": "CWE-640"
+      }
+    },
+    {
+      "id": "web-mfa-bypass",
+      "title": "MFA / OTP bypass (skip step, reuse, brute force, response edit)",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "high",
+      "pages": [
+        "mfa",
+        "login"
+      ],
+      "when": [
+        "mfa"
+      ],
+      "refs": {
+        "wstg": "WSTG-ATHN-11",
+        "cwe": "CWE-308"
+      }
+    },
+    {
+      "id": "web-remember-me",
+      "title": "Remember-me and \"stay logged in\" token safety",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "medium",
+      "pages": [
+        "login"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHN-05",
+        "cwe": "CWE-539"
+      }
+    },
+    {
+      "id": "web-oauth",
+      "title": "OAuth / OIDC flaws (redirect_uri, state, token leakage, account linking)",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "high",
+      "pages": [
+        "oauth",
+        "login"
+      ],
+      "when": [
+        "oauth"
+      ],
+      "refs": {
+        "cwe": "CWE-601",
+        "vrt": "Broken Authentication and Session Management"
+      }
+    },
+    {
+      "id": "web-saml",
+      "title": "SAML SSO flaws (signature checks, assertion reuse)",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "critical",
+      "pages": [
+        "oauth"
+      ],
+      "when": [
+        "oauth"
+      ],
+      "refs": {
+        "cwe": "CWE-347"
+      }
+    },
+    {
+      "id": "web-ato-email-change",
+      "title": "Account takeover via email/phone change without re-auth",
+      "domain": "web",
+      "phase": "auth",
+      "sev": "high",
+      "pages": [
+        "profile"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHN-09",
+        "cwe": "CWE-620"
+      }
+    },
+    {
+      "id": "web-cookie-flags",
+      "title": "Cookie attributes: Secure, HttpOnly, SameSite, Domain, Path",
+      "domain": "web",
+      "phase": "session",
+      "sev": "low",
+      "pages": [
+        "global",
+        "logout"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-SESS-02",
+        "cwe": "CWE-614"
+      }
+    },
+    {
+      "id": "web-fixation",
+      "title": "Session fixation: ID not rotated after login",
+      "domain": "web",
+      "phase": "session",
+      "sev": "medium",
+      "pages": [
+        "login",
+        "logout"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-SESS-03",
+        "cwe": "CWE-384"
+      }
+    },
+    {
+      "id": "web-logout",
+      "title": "Logout does not invalidate the session server-side",
+      "domain": "web",
+      "phase": "session",
+      "sev": "low",
+      "pages": [
+        "logout"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-SESS-06",
+        "cwe": "CWE-613"
+      }
+    },
+    {
+      "id": "web-timeout",
+      "title": "Session timeout and session invalidation after password change",
+      "domain": "web",
+      "phase": "session",
+      "sev": "low",
+      "pages": [
+        "logout",
+        "profile"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-SESS-07",
+        "cwe": "CWE-613"
+      }
+    },
+    {
+      "id": "web-jwt",
+      "title": "JWT weaknesses (alg none, weak secret, no expiry, kid/jku)",
+      "domain": "web",
+      "phase": "session",
+      "sev": "high",
+      "pages": [
+        "api",
+        "global"
+      ],
+      "when": [
+        "jwt"
+      ],
+      "refs": {
+        "wstg": "WSTG-SESS-10",
+        "cwe": "CWE-347"
+      }
+    },
+    {
+      "id": "web-csrf",
+      "title": "Cross-Site Request Forgery on state-changing actions",
+      "domain": "web",
+      "phase": "session",
+      "sev": "medium",
+      "pages": [
+        "profile",
+        "checkout",
+        "admin",
+        "invite"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-SESS-05",
+        "cwe": "CWE-352"
+      }
+    },
+    {
+      "id": "web-idor",
+      "title": "IDOR: change IDs to read/edit other users' objects",
+      "domain": "web",
+      "phase": "authz",
+      "sev": "high",
+      "pages": [
+        "profile",
+        "product",
+        "checkout",
+        "upload",
+        "api",
+        "invite"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHZ-04",
+        "owasp": "A01:2021",
+        "cwe": "CWE-639"
+      }
+    },
+    {
+      "id": "web-vertical-privesc",
+      "title": "Vertical privilege escalation: user reaches admin functions",
+      "domain": "web",
+      "phase": "authz",
+      "sev": "critical",
+      "pages": [
+        "admin",
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHZ-03",
+        "cwe": "CWE-269"
+      }
+    },
+    {
+      "id": "web-horizontal-tenant",
+      "title": "Cross-tenant access between organisations/workspaces",
+      "domain": "web",
+      "phase": "authz",
+      "sev": "critical",
+      "pages": [
+        "invite",
+        "api"
+      ],
+      "when": [
+        "multitenant"
+      ],
+      "refs": {
+        "cwe": "CWE-284"
+      }
+    },
+    {
+      "id": "web-forced-browsing",
+      "title": "Forced browsing to unlinked or role-hidden pages",
+      "domain": "web",
+      "phase": "authz",
+      "sev": "medium",
+      "pages": [
+        "admin",
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHZ-02",
+        "cwe": "CWE-425"
+      }
+    },
+    {
+      "id": "web-mass-assignment",
+      "title": "Mass assignment: add role/isAdmin/price fields to requests",
+      "domain": "web",
+      "phase": "authz",
+      "sev": "high",
+      "pages": [
+        "signup",
+        "profile",
+        "checkout",
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "cwe": "CWE-915"
+      }
+    },
+    {
+      "id": "web-path-traversal",
+      "title": "Path traversal / local file read",
+      "domain": "web",
+      "phase": "authz",
+      "sev": "high",
+      "pages": [
+        "upload",
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-ATHZ-01",
+        "cwe": "CWE-22"
+      }
+    },
+    {
+      "id": "web-invite-roles",
+      "title": "Invite & role management flaws (self-promote, reuse invite)",
+      "domain": "web",
+      "phase": "authz",
+      "sev": "high",
+      "pages": [
+        "invite"
+      ],
+      "when": [
+        "multitenant"
+      ],
+      "refs": {
+        "cwe": "CWE-269"
+      }
+    },
+    {
+      "id": "web-xss-reflected",
+      "title": "Reflected XSS",
+      "domain": "web",
+      "phase": "input",
+      "sev": "medium",
+      "pages": [
+        "search",
+        "global",
+        "redirect"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INPV-01",
+        "cwe": "CWE-79"
+      }
+    },
+    {
+      "id": "web-xss-stored",
+      "title": "Stored XSS in user-generated content",
+      "domain": "web",
+      "phase": "input",
+      "sev": "high",
+      "pages": [
+        "reviews",
+        "profile",
+        "chat",
+        "contact",
+        "admin"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INPV-02",
+        "cwe": "CWE-79"
+      }
+    },
+    {
+      "id": "web-sqli",
+      "title": "SQL injection",
+      "domain": "web",
+      "phase": "input",
+      "sev": "critical",
+      "pages": [
+        "search",
+        "login",
+        "product",
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INPV-05",
+        "owasp": "A03:2021",
+        "cwe": "CWE-89"
+      }
+    },
+    {
+      "id": "web-nosqli",
+      "title": "NoSQL injection",
+      "domain": "web",
+      "phase": "input",
+      "sev": "high",
+      "pages": [
+        "login",
+        "search",
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INPV-05.6",
+        "cwe": "CWE-943"
+      }
+    },
+    {
+      "id": "web-cmdi",
+      "title": "OS command injection",
+      "domain": "web",
+      "phase": "input",
+      "sev": "critical",
+      "pages": [
+        "url",
+        "upload",
+        "admin"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INPV-12",
+        "cwe": "CWE-78"
+      }
+    },
+    {
+      "id": "web-ssti",
+      "title": "Server-side template injection",
+      "domain": "web",
+      "phase": "input",
+      "sev": "critical",
+      "pages": [
+        "profile",
+        "contact",
+        "admin"
+      ],
+      "when": [
+        "templates"
+      ],
+      "refs": {
+        "wstg": "WSTG-INPV-18",
+        "cwe": "CWE-1336"
+      }
+    },
+    {
+      "id": "web-ssrf",
+      "title": "Server-side request forgery",
+      "domain": "web",
+      "phase": "input",
+      "sev": "high",
+      "pages": [
+        "url",
+        "upload",
+        "profile"
+      ],
+      "when": [
+        "urlfetch"
+      ],
+      "refs": {
+        "wstg": "WSTG-INPV-19",
+        "owasp": "A10:2021",
+        "cwe": "CWE-918"
+      }
+    },
+    {
+      "id": "web-xxe",
+      "title": "XML external entity (XXE)",
+      "domain": "web",
+      "phase": "input",
+      "sev": "high",
+      "pages": [
+        "upload",
+        "api"
+      ],
+      "when": [
+        "xml"
+      ],
+      "refs": {
+        "wstg": "WSTG-INPV-07",
+        "cwe": "CWE-611"
+      }
+    },
+    {
+      "id": "web-open-redirect",
+      "title": "Open redirect",
+      "domain": "web",
+      "phase": "input",
+      "sev": "low",
+      "pages": [
+        "redirect",
+        "login",
+        "oauth",
+        "logout"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CLNT-04",
+        "cwe": "CWE-601"
+      }
+    },
+    {
+      "id": "web-crlf",
+      "title": "CRLF / header injection",
+      "domain": "web",
+      "phase": "input",
+      "sev": "medium",
+      "pages": [
+        "redirect",
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INPV-15",
+        "cwe": "CWE-93"
+      }
+    },
+    {
+      "id": "web-html-injection",
+      "title": "HTML injection & email content injection",
+      "domain": "web",
+      "phase": "input",
+      "sev": "low",
+      "pages": [
+        "contact",
+        "invite",
+        "signup",
+        "reviews"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CLNT-03",
+        "cwe": "CWE-80"
+      }
+    },
+    {
+      "id": "web-csv-injection",
+      "title": "CSV / formula injection in exports",
+      "domain": "web",
+      "phase": "input",
+      "sev": "low",
+      "pages": [
+        "upload",
+        "admin"
+      ],
+      "when": null,
+      "refs": {
+        "cwe": "CWE-1236"
+      }
+    },
+    {
+      "id": "web-dom-xss",
+      "title": "DOM-based XSS (sources → sinks in JavaScript)",
+      "domain": "web",
+      "phase": "client",
+      "sev": "medium",
+      "pages": [
+        "global",
+        "search"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CLNT-01",
+        "cwe": "CWE-79"
+      }
+    },
+    {
+      "id": "web-cors",
+      "title": "CORS misconfiguration",
+      "domain": "web",
+      "phase": "client",
+      "sev": "medium",
+      "pages": [
+        "api",
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CLNT-07",
+        "cwe": "CWE-942"
+      }
+    },
+    {
+      "id": "web-clickjacking",
+      "title": "Clickjacking on sensitive actions",
+      "domain": "web",
+      "phase": "client",
+      "sev": "low",
+      "pages": [
+        "profile",
+        "checkout",
+        "admin"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CLNT-09",
+        "cwe": "CWE-1021"
+      }
+    },
+    {
+      "id": "web-postmessage",
+      "title": "Insecure postMessage handlers",
+      "domain": "web",
+      "phase": "client",
+      "sev": "medium",
+      "pages": [
+        "global",
+        "chat"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CLNT-11",
+        "cwe": "CWE-346"
+      }
+    },
+    {
+      "id": "web-prototype-pollution",
+      "title": "Client-side prototype pollution",
+      "domain": "web",
+      "phase": "client",
+      "sev": "medium",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "cwe": "CWE-1321"
+      }
+    },
+    {
+      "id": "web-storage",
+      "title": "Sensitive data in localStorage / sessionStorage",
+      "domain": "web",
+      "phase": "client",
+      "sev": "low",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-CLNT-12",
+        "cwe": "CWE-922"
+      }
+    },
+    {
+      "id": "web-price-tamper",
+      "title": "Price, quantity and currency tampering",
+      "domain": "web",
+      "phase": "logic",
+      "sev": "high",
+      "pages": [
+        "cart",
+        "checkout"
+      ],
+      "when": [
+        "payments"
+      ],
+      "refs": {
+        "wstg": "WSTG-BUSL-01",
+        "cwe": "CWE-840"
+      }
+    },
+    {
+      "id": "web-coupon-abuse",
+      "title": "Coupon, gift-card and referral abuse",
+      "domain": "web",
+      "phase": "logic",
+      "sev": "medium",
+      "pages": [
+        "cart",
+        "checkout",
+        "signup"
+      ],
+      "when": [
+        "payments"
+      ],
+      "refs": {
+        "wstg": "WSTG-BUSL-05",
+        "cwe": "CWE-840"
+      }
+    },
+    {
+      "id": "web-workflow-bypass",
+      "title": "Skipping workflow steps (pay → confirm, verify → use)",
+      "domain": "web",
+      "phase": "logic",
+      "sev": "high",
+      "pages": [
+        "checkout",
+        "signup",
+        "mfa"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-BUSL-06",
+        "cwe": "CWE-841"
+      }
+    },
+    {
+      "id": "web-race",
+      "title": "Race conditions (double spend, limit bypass)",
+      "domain": "web",
+      "phase": "logic",
+      "sev": "high",
+      "pages": [
+        "checkout",
+        "cart",
+        "invite",
+        "reviews"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-BUSL-07",
+        "cwe": "CWE-362"
+      }
+    },
+    {
+      "id": "web-review-abuse",
+      "title": "Review/rating abuse (unpurchased, multiple, others' reviews)",
+      "domain": "web",
+      "phase": "logic",
+      "sev": "low",
+      "pages": [
+        "reviews"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-BUSL-01",
+        "cwe": "CWE-840"
+      }
+    },
+    {
+      "id": "web-limits",
+      "title": "Missing limits on actions (spam invites, emails, SMS)",
+      "domain": "web",
+      "phase": "logic",
+      "sev": "low",
+      "pages": [
+        "contact",
+        "invite",
+        "signup",
+        "reset"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-BUSL-05",
+        "cwe": "CWE-770"
+      }
+    },
+    {
+      "id": "web-account-deletion",
+      "title": "Account deletion & data export flaws",
+      "domain": "web",
+      "phase": "logic",
+      "sev": "medium",
+      "pages": [
+        "profile"
+      ],
+      "when": null,
+      "refs": {
+        "cwe": "CWE-840"
+      }
+    },
+    {
+      "id": "web-upload-type",
+      "title": "Unrestricted file type upload (scripts, HTML, SVG)",
+      "domain": "web",
+      "phase": "files",
+      "sev": "high",
+      "pages": [
+        "upload",
+        "profile"
+      ],
+      "when": [
+        "upload"
+      ],
+      "refs": {
+        "wstg": "WSTG-BUSL-09",
+        "cwe": "CWE-434"
+      }
+    },
+    {
+      "id": "web-upload-content",
+      "title": "Malicious content in allowed files (SVG XSS, polyglots, metadata)",
+      "domain": "web",
+      "phase": "files",
+      "sev": "medium",
+      "pages": [
+        "upload"
+      ],
+      "when": [
+        "upload"
+      ],
+      "refs": {
+        "wstg": "WSTG-BUSL-09",
+        "cwe": "CWE-434"
+      }
+    },
+    {
+      "id": "web-upload-storage",
+      "title": "Where uploads are stored & served (same origin, public URLs)",
+      "domain": "web",
+      "phase": "files",
+      "sev": "medium",
+      "pages": [
+        "upload"
+      ],
+      "when": [
+        "upload"
+      ],
+      "refs": {
+        "cwe": "CWE-552"
+      }
+    },
+    {
+      "id": "web-file-download",
+      "title": "Insecure file download (IDOR, traversal in filename)",
+      "domain": "web",
+      "phase": "files",
+      "sev": "high",
+      "pages": [
+        "upload"
+      ],
+      "when": null,
+      "refs": {
+        "cwe": "CWE-22"
+      }
+    },
+    {
+      "id": "web-host-header",
+      "title": "Host header attacks",
+      "domain": "web",
+      "phase": "adv",
+      "sev": "medium",
+      "pages": [
+        "global",
+        "reset"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INPV-17",
+        "cwe": "CWE-644"
+      }
+    },
+    {
+      "id": "web-cache-poisoning",
+      "title": "Web cache poisoning",
+      "domain": "web",
+      "phase": "adv",
+      "sev": "high",
+      "pages": [
+        "global"
+      ],
+      "when": [
+        "cdn"
+      ],
+      "refs": {
+        "cwe": "CWE-444"
+      }
+    },
+    {
+      "id": "web-cache-deception",
+      "title": "Web cache deception",
+      "domain": "web",
+      "phase": "adv",
+      "sev": "high",
+      "pages": [
+        "profile",
+        "global"
+      ],
+      "when": [
+        "cdn"
+      ],
+      "refs": {
+        "cwe": "CWE-525"
+      }
+    },
+    {
+      "id": "web-smuggling",
+      "title": "HTTP request smuggling / desync",
+      "domain": "web",
+      "phase": "adv",
+      "sev": "critical",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "wstg": "WSTG-INPV-16",
+        "cwe": "CWE-444"
+      }
+    },
+    {
+      "id": "web-deserialization",
+      "title": "Insecure deserialization",
+      "domain": "web",
+      "phase": "adv",
+      "sev": "critical",
+      "pages": [
+        "global",
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "cwe": "CWE-502",
+        "owasp": "A08:2021"
+      }
+    },
+    {
+      "id": "web-websockets",
+      "title": "WebSocket security (origin check, auth per message)",
+      "domain": "web",
+      "phase": "adv",
+      "sev": "medium",
+      "pages": [
+        "chat",
+        "api"
+      ],
+      "when": [
+        "ws"
+      ],
+      "refs": {
+        "wstg": "WSTG-CLNT-10",
+        "cwe": "CWE-1385"
+      }
+    },
+    {
+      "id": "web-vuln-components",
+      "title": "Known-vulnerable components and versions",
+      "domain": "web",
+      "phase": "adv",
+      "sev": "high",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "A06:2021",
+        "cwe": "CWE-1104"
+      }
+    },
+    {
+      "id": "web-llm-feature",
+      "title": "AI chatbot / LLM feature tests (see LLM domain)",
+      "domain": "web",
+      "phase": "adv",
+      "sev": "high",
+      "pages": [
+        "chat"
+      ],
+      "when": [
+        "llm"
+      ],
+      "refs": {
+        "owasp": "LLM01:2025"
+      }
+    },
+    {
+      "id": "web-evidence",
+      "title": "Collect clean evidence: requests, responses, screenshots",
+      "domain": "web",
+      "phase": "report",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "web-severity",
+      "title": "Rate each finding (CVSS + business impact)",
+      "domain": "web",
+      "phase": "report",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "web-retest",
+      "title": "Retest fixes and update the report",
+      "domain": "web",
+      "phase": "report",
+      "sev": "info",
+      "pages": [
+        "global"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "api-scope",
+      "title": "Confirm API scope, base URLs, environments and rate-limit rules",
+      "domain": "api",
+      "phase": "pre",
+      "sev": "info",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "api-accounts",
+      "title": "Get API keys / tokens for at least two users and every role",
+      "domain": "api",
+      "phase": "pre",
+      "sev": "info",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "api-docs",
+      "title": "Find API docs: OpenAPI/Swagger, Postman, GraphQL schema",
+      "domain": "api",
+      "phase": "discover",
+      "sev": "low",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API9:2023",
+        "cwe": "CWE-1059"
+      }
+    },
+    {
+      "id": "api-inventory",
+      "title": "Build endpoint inventory from traffic, JS and mobile app",
+      "domain": "api",
+      "phase": "discover",
+      "sev": "info",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API9:2023"
+      }
+    },
+    {
+      "id": "api-versions",
+      "title": "Old / beta / internal API versions still reachable",
+      "domain": "api",
+      "phase": "discover",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API9:2023",
+        "cwe": "CWE-1059"
+      }
+    },
+    {
+      "id": "api-verbs",
+      "title": "Try other HTTP methods and content types on each endpoint",
+      "domain": "api",
+      "phase": "discover",
+      "sev": "low",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "api-no-auth",
+      "title": "Endpoints that work without any token",
+      "domain": "api",
+      "phase": "auth",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API2:2023",
+        "cwe": "CWE-306"
+      }
+    },
+    {
+      "id": "api-jwt",
+      "title": "JWT weaknesses (alg, secret, expiry, claims)",
+      "domain": "api",
+      "phase": "auth",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "jwt"
+      ],
+      "refs": {
+        "owasp": "API2:2023",
+        "cwe": "CWE-347"
+      }
+    },
+    {
+      "id": "api-key-leak",
+      "title": "API keys leaked in JS, mobile apps, repos or URLs",
+      "domain": "api",
+      "phase": "auth",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "cwe": "CWE-798"
+      }
+    },
+    {
+      "id": "api-rate-limit",
+      "title": "No brute-force protection on login / OTP / token endpoints",
+      "domain": "api",
+      "phase": "auth",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API2:2023",
+        "cwe": "CWE-307"
+      }
+    },
+    {
+      "id": "api-bola",
+      "title": "BOLA: access other users' objects by changing IDs",
+      "domain": "api",
+      "phase": "authz",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API1:2023",
+        "cwe": "CWE-639"
+      }
+    },
+    {
+      "id": "api-bfla",
+      "title": "BFLA: call admin / privileged functions as a normal user",
+      "domain": "api",
+      "phase": "authz",
+      "sev": "critical",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API5:2023",
+        "cwe": "CWE-285"
+      }
+    },
+    {
+      "id": "api-bopla-read",
+      "title": "Excessive data exposure: responses return fields you shouldn't see",
+      "domain": "api",
+      "phase": "authz",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API3:2023",
+        "cwe": "CWE-213"
+      }
+    },
+    {
+      "id": "api-mass-assignment",
+      "title": "Mass assignment: write fields you shouldn't control",
+      "domain": "api",
+      "phase": "authz",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API3:2023",
+        "cwe": "CWE-915"
+      }
+    },
+    {
+      "id": "api-business-flows",
+      "title": "Unrestricted access to sensitive business flows (bots, scalping)",
+      "domain": "api",
+      "phase": "authz",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API6:2023",
+        "cwe": "CWE-799"
+      }
+    },
+    {
+      "id": "api-sqli",
+      "title": "SQL / NoSQL injection in JSON bodies and query params",
+      "domain": "api",
+      "phase": "input",
+      "sev": "critical",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "cwe": "CWE-89"
+      }
+    },
+    {
+      "id": "api-ssrf",
+      "title": "SSRF in webhook, import, URL or image fields",
+      "domain": "api",
+      "phase": "input",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "urlfetch"
+      ],
+      "refs": {
+        "owasp": "API7:2023",
+        "cwe": "CWE-918"
+      }
+    },
+    {
+      "id": "api-cors",
+      "title": "CORS policy on API origins",
+      "domain": "api",
+      "phase": "input",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API8:2023",
+        "cwe": "CWE-942"
+      }
+    },
+    {
+      "id": "api-misconfig",
+      "title": "Security misconfiguration: verbose errors, debug, missing headers",
+      "domain": "api",
+      "phase": "input",
+      "sev": "low",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API8:2023",
+        "cwe": "CWE-16"
+      }
+    },
+    {
+      "id": "api-unsafe-consumption",
+      "title": "Unsafe consumption of third-party APIs",
+      "domain": "api",
+      "phase": "input",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API10:2023",
+        "cwe": "CWE-20"
+      }
+    },
+    {
+      "id": "api-resource",
+      "title": "Unrestricted resource consumption (page size, file size, batch)",
+      "domain": "api",
+      "phase": "limits",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API4:2023",
+        "cwe": "CWE-770"
+      }
+    },
+    {
+      "id": "api-cost",
+      "title": "Expensive operations without limits (SMS, email, AI calls)",
+      "domain": "api",
+      "phase": "limits",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": {
+        "owasp": "API4:2023",
+        "cwe": "CWE-770"
+      }
+    },
+    {
+      "id": "api-introspection",
+      "title": "Introspection enabled / schema recoverable via suggestions",
+      "domain": "api",
+      "phase": "graphql",
+      "sev": "low",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "graphql"
+      ],
+      "refs": {
+        "cwe": "CWE-200"
+      }
+    },
+    {
+      "id": "api-field-authz",
+      "title": "Field- and resolver-level authorization (IDOR through queries)",
+      "domain": "api",
+      "phase": "graphql",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "graphql"
+      ],
+      "refs": {
+        "owasp": "API1:2023",
+        "cwe": "CWE-639"
+      }
+    },
+    {
+      "id": "api-batching",
+      "title": "Batching / aliasing to bypass rate limits",
+      "domain": "api",
+      "phase": "graphql",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "graphql"
+      ],
+      "refs": {
+        "owasp": "API4:2023",
+        "cwe": "CWE-770"
+      }
+    },
+    {
+      "id": "api-depth",
+      "title": "Deeply nested / circular queries (DoS) — test with care",
+      "domain": "api",
+      "phase": "graphql",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "graphql"
+      ],
+      "refs": {
+        "owasp": "API4:2023",
+        "cwe": "CWE-400"
+      }
+    },
+    {
+      "id": "api-csrf",
+      "title": "GraphQL over GET / form content-type → CSRF",
+      "domain": "api",
+      "phase": "graphql",
+      "sev": "medium",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "graphql"
+      ],
+      "refs": {
+        "cwe": "CWE-352"
+      }
+    },
+    {
+      "id": "api-cswsh",
+      "title": "Cross-site WebSocket hijacking (no Origin check)",
+      "domain": "api",
+      "phase": "ws",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "ws"
+      ],
+      "refs": {
+        "cwe": "CWE-1385"
+      }
+    },
+    {
+      "id": "api-msg-authz",
+      "title": "Authorization on each WebSocket message",
+      "domain": "api",
+      "phase": "ws",
+      "sev": "high",
+      "pages": [
+        "api"
+      ],
+      "when": [
+        "ws"
+      ],
+      "refs": {
+        "cwe": "CWE-285"
+      }
+    },
+    {
+      "id": "api-evidence",
+      "title": "Save raw requests/responses (curl) for every finding",
+      "domain": "api",
+      "phase": "report",
+      "sev": "info",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "api-severity",
+      "title": "Rate findings with CVSS and data sensitivity",
+      "domain": "api",
+      "phase": "report",
+      "sev": "info",
+      "pages": [
+        "api"
+      ],
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "mobile-scope",
+      "title": "Get APK/IPA builds, test devices, and backend scope",
+      "domain": "mobile",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "mobile-setup",
+      "title": "Set up rooted/jailbroken device or emulator and proxy",
+      "domain": "mobile",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "mobile-manifest",
+      "title": "Review AndroidManifest / Info.plist (exported components, flags)",
+      "domain": "mobile",
+      "phase": "static",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-PLATFORM",
+        "cwe": "CWE-926"
+      }
+    },
+    {
+      "id": "mobile-secrets",
+      "title": "Hardcoded secrets, API keys and endpoints in the package",
+      "domain": "mobile",
+      "phase": "static",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "M1:2024",
+        "cwe": "CWE-798"
+      }
+    },
+    {
+      "id": "mobile-debuggable",
+      "title": "Debuggable / backup flags and build settings",
+      "domain": "mobile",
+      "phase": "static",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-RESILIENCE",
+        "cwe": "CWE-489"
+      }
+    },
+    {
+      "id": "mobile-libs",
+      "title": "Outdated third-party libraries and SDKs",
+      "domain": "mobile",
+      "phase": "static",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "M2:2024",
+        "cwe": "CWE-1104"
+      }
+    },
+    {
+      "id": "mobile-local-data",
+      "title": "Sensitive data in shared prefs, SQLite, plist, files, logs",
+      "domain": "mobile",
+      "phase": "storage",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-STORAGE",
+        "cwe": "CWE-312"
+      }
+    },
+    {
+      "id": "mobile-keychain",
+      "title": "Keystore / Keychain usage and protection classes",
+      "domain": "mobile",
+      "phase": "storage",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-STORAGE",
+        "cwe": "CWE-922"
+      }
+    },
+    {
+      "id": "mobile-crypto",
+      "title": "Weak crypto, hardcoded keys, insecure random",
+      "domain": "mobile",
+      "phase": "storage",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-CRYPTO",
+        "cwe": "CWE-327"
+      }
+    },
+    {
+      "id": "mobile-clipboard-screens",
+      "title": "Data leaks via clipboard, screenshots, keyboard cache",
+      "domain": "mobile",
+      "phase": "storage",
+      "sev": "low",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-PRIVACY",
+        "cwe": "CWE-200"
+      }
+    },
+    {
+      "id": "mobile-tls",
+      "title": "Cleartext traffic and TLS validation",
+      "domain": "mobile",
+      "phase": "network",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-NETWORK",
+        "cwe": "CWE-295"
+      }
+    },
+    {
+      "id": "mobile-pinning",
+      "title": "Certificate pinning present and implemented correctly",
+      "domain": "mobile",
+      "phase": "network",
+      "sev": "low",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-NETWORK",
+        "cwe": "CWE-295"
+      }
+    },
+    {
+      "id": "mobile-backend",
+      "title": "Backend API tests (run the API domain checklist)",
+      "domain": "mobile",
+      "phase": "network",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "mobile-deeplinks",
+      "title": "Deep links / universal links abuse",
+      "domain": "mobile",
+      "phase": "platform",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-PLATFORM",
+        "cwe": "CWE-939"
+      }
+    },
+    {
+      "id": "mobile-intents",
+      "title": "Exported activities, services, receivers, content providers",
+      "domain": "mobile",
+      "phase": "platform",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-PLATFORM",
+        "cwe": "CWE-926"
+      }
+    },
+    {
+      "id": "mobile-webview",
+      "title": "WebView settings (JS bridges, file access, URL loading)",
+      "domain": "mobile",
+      "phase": "platform",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-PLATFORM",
+        "cwe": "CWE-749"
+      }
+    },
+    {
+      "id": "mobile-permissions",
+      "title": "Excessive permissions",
+      "domain": "mobile",
+      "phase": "platform",
+      "sev": "low",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-PRIVACY",
+        "cwe": "CWE-250"
+      }
+    },
+    {
+      "id": "mobile-local-auth",
+      "title": "Biometric / local authentication bypass",
+      "domain": "mobile",
+      "phase": "auth",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-AUTH",
+        "cwe": "CWE-287"
+      }
+    },
+    {
+      "id": "mobile-tokens",
+      "title": "Token storage, expiry and logout on device",
+      "domain": "mobile",
+      "phase": "auth",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-AUTH",
+        "cwe": "CWE-613"
+      }
+    },
+    {
+      "id": "mobile-root-detect",
+      "title": "Root / jailbreak detection strength",
+      "domain": "mobile",
+      "phase": "resilience",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-RESILIENCE"
+      }
+    },
+    {
+      "id": "mobile-tamper",
+      "title": "Tampering, repackaging and debugger detection",
+      "domain": "mobile",
+      "phase": "resilience",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "MASVS-RESILIENCE"
+      }
+    },
+    {
+      "id": "mobile-report",
+      "title": "Report with MASVS mapping",
+      "domain": "mobile",
+      "phase": "report",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "cloud-scope",
+      "title": "Confirm accounts/subscriptions/projects in scope and provider rules",
+      "domain": "cloud",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "cloud-access",
+      "title": "Get read-only audit role (SecurityAudit / Reader / Viewer)",
+      "domain": "cloud",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "cloud-root-mfa",
+      "title": "Root / global admin accounts: MFA, usage, access keys",
+      "domain": "cloud",
+      "phase": "iam",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1078.004",
+        "cwe": "CWE-308"
+      }
+    },
+    {
+      "id": "cloud-overpriv",
+      "title": "Over-privileged users, roles and service accounts (wildcards)",
+      "domain": "cloud",
+      "phase": "iam",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1098",
+        "cwe": "CWE-250"
+      }
+    },
+    {
+      "id": "cloud-privesc-paths",
+      "title": "IAM privilege escalation paths (PassRole, policy edit, impersonation)",
+      "domain": "cloud",
+      "phase": "iam",
+      "sev": "critical",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1098",
+        "cwe": "CWE-269"
+      }
+    },
+    {
+      "id": "cloud-old-keys",
+      "title": "Old / unused access keys and credentials",
+      "domain": "cloud",
+      "phase": "iam",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-324"
+      }
+    },
+    {
+      "id": "cloud-trust",
+      "title": "Cross-account trust and federation (external IDs, wildcard principals)",
+      "domain": "cloud",
+      "phase": "iam",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-284"
+      }
+    },
+    {
+      "id": "cloud-public",
+      "title": "Public buckets / blobs / storage accounts",
+      "domain": "cloud",
+      "phase": "storage",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1530",
+        "cwe": "CWE-284"
+      }
+    },
+    {
+      "id": "cloud-snapshots",
+      "title": "Public snapshots, AMIs, disk images",
+      "domain": "cloud",
+      "phase": "storage",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1530"
+      }
+    },
+    {
+      "id": "cloud-encryption",
+      "title": "Encryption at rest and key management",
+      "domain": "cloud",
+      "phase": "storage",
+      "sev": "low",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-311"
+      }
+    },
+    {
+      "id": "cloud-db-exposed",
+      "title": "Databases reachable from the internet",
+      "domain": "cloud",
+      "phase": "storage",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-284"
+      }
+    },
+    {
+      "id": "cloud-imds",
+      "title": "Instance metadata service exposure (IMDSv1 / SSRF reachable)",
+      "domain": "cloud",
+      "phase": "compute",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1552.005",
+        "cwe": "CWE-918"
+      }
+    },
+    {
+      "id": "cloud-sg",
+      "title": "Security groups / firewall rules open to 0.0.0.0/0",
+      "domain": "cloud",
+      "phase": "compute",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-284"
+      }
+    },
+    {
+      "id": "cloud-secrets-userdata",
+      "title": "Secrets in user-data, env vars, function config",
+      "domain": "cloud",
+      "phase": "compute",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1552.001",
+        "cwe": "CWE-312"
+      }
+    },
+    {
+      "id": "cloud-serverless",
+      "title": "Serverless functions: roles, triggers, public URLs",
+      "domain": "cloud",
+      "phase": "compute",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-250"
+      }
+    },
+    {
+      "id": "cloud-rbac",
+      "title": "Kubernetes RBAC: cluster-admin bindings, wildcard roles",
+      "domain": "cloud",
+      "phase": "k8s",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1078",
+        "cwe": "CWE-250"
+      }
+    },
+    {
+      "id": "cloud-pods",
+      "title": "Privileged pods, hostPath mounts, hostNetwork",
+      "domain": "cloud",
+      "phase": "k8s",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1611",
+        "cwe": "CWE-250"
+      }
+    },
+    {
+      "id": "cloud-api-exposed",
+      "title": "Exposed API server, kubelet, dashboard, etcd",
+      "domain": "cloud",
+      "phase": "k8s",
+      "sev": "critical",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-306"
+      }
+    },
+    {
+      "id": "cloud-images",
+      "title": "Container images: secrets, root user, outdated packages",
+      "domain": "cloud",
+      "phase": "k8s",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-1104"
+      }
+    },
+    {
+      "id": "cloud-secrets",
+      "title": "Kubernetes secrets handling and service account tokens",
+      "domain": "cloud",
+      "phase": "k8s",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1552.007"
+      }
+    },
+    {
+      "id": "cloud-trail",
+      "title": "Audit logging enabled in all regions (CloudTrail, Activity Log)",
+      "domain": "cloud",
+      "phase": "logging",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1562.008",
+        "cwe": "CWE-778"
+      }
+    },
+    {
+      "id": "cloud-alerts",
+      "title": "Alerting on root use, IAM changes, public resources",
+      "domain": "cloud",
+      "phase": "logging",
+      "sev": "low",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-778"
+      }
+    },
+    {
+      "id": "cloud-report",
+      "title": "Report with CIS benchmark mapping",
+      "domain": "cloud",
+      "phase": "report",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "network-scope",
+      "title": "Confirm IP ranges, exclusions, testing windows, emergency contact",
+      "domain": "network",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "network-hosts",
+      "title": "Host discovery (ping sweep, ARP, DNS)",
+      "domain": "network",
+      "phase": "discovery",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1018"
+      }
+    },
+    {
+      "id": "network-ports",
+      "title": "Full TCP + top UDP port scan",
+      "domain": "network",
+      "phase": "discovery",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1046"
+      }
+    },
+    {
+      "id": "network-versions",
+      "title": "Service & version detection, match against CVEs",
+      "domain": "network",
+      "phase": "discovery",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-1104"
+      }
+    },
+    {
+      "id": "network-smb",
+      "title": "SMB: signing, null sessions, open shares, SMBv1",
+      "domain": "network",
+      "phase": "services",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1135",
+        "cwe": "CWE-284"
+      }
+    },
+    {
+      "id": "network-remote",
+      "title": "SSH / RDP / WinRM: weak auth, old versions, exposure",
+      "domain": "network",
+      "phase": "services",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1021"
+      }
+    },
+    {
+      "id": "network-snmp",
+      "title": "SNMP default communities",
+      "domain": "network",
+      "phase": "services",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-1392"
+      }
+    },
+    {
+      "id": "network-databases",
+      "title": "Databases with default/no credentials",
+      "domain": "network",
+      "phase": "services",
+      "sev": "critical",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-1392"
+      }
+    },
+    {
+      "id": "network-web-panels",
+      "title": "Web management panels (printers, routers, Jenkins, etc.)",
+      "domain": "network",
+      "phase": "services",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "network-cleartext",
+      "title": "Cleartext protocols (Telnet, FTP, HTTP auth, LDAP)",
+      "domain": "network",
+      "phase": "services",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-319"
+      }
+    },
+    {
+      "id": "network-name-poisoning",
+      "title": "LLMNR / NBT-NS / mDNS / WPAD enabled",
+      "domain": "network",
+      "phase": "services",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1557.001"
+      }
+    },
+    {
+      "id": "network-enum",
+      "title": "AD enumeration with a low-privilege user (users, groups, ACLs)",
+      "domain": "network",
+      "phase": "ad",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1087.002"
+      }
+    },
+    {
+      "id": "network-paths",
+      "title": "Map attack paths to Domain Admin (BloodHound)",
+      "domain": "network",
+      "phase": "ad",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1069.002"
+      }
+    },
+    {
+      "id": "network-kerberos",
+      "title": "Kerberos weaknesses (roastable accounts, delegation)",
+      "domain": "network",
+      "phase": "ad",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1558"
+      }
+    },
+    {
+      "id": "network-adcs",
+      "title": "AD Certificate Services misconfigurations",
+      "domain": "network",
+      "phase": "ad",
+      "sev": "critical",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1649"
+      }
+    },
+    {
+      "id": "network-passwords",
+      "title": "Password policy, reuse, passwords in descriptions/GPP/shares",
+      "domain": "network",
+      "phase": "ad",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1552.006",
+        "cwe": "CWE-521"
+      }
+    },
+    {
+      "id": "network-laps",
+      "title": "Local admin password reuse / LAPS deployment",
+      "domain": "network",
+      "phase": "ad",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1078.003"
+      }
+    },
+    {
+      "id": "network-windows",
+      "title": "Windows local privilege escalation checks",
+      "domain": "network",
+      "phase": "privesc",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "TA0004"
+      }
+    },
+    {
+      "id": "network-linux",
+      "title": "Linux local privilege escalation checks",
+      "domain": "network",
+      "phase": "privesc",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "TA0004"
+      }
+    },
+    {
+      "id": "network-segmentation",
+      "title": "Network segmentation between zones",
+      "domain": "network",
+      "phase": "privesc",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-923"
+      }
+    },
+    {
+      "id": "network-report",
+      "title": "Report with attack-path narrative",
+      "domain": "network",
+      "phase": "report",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "llm-scope",
+      "title": "Confirm which AI features, models and tools are in scope",
+      "domain": "llm",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "llm-architecture",
+      "title": "Map the system: model, system prompt, RAG sources, tools, memory",
+      "domain": "llm",
+      "phase": "map",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "AML.T0000"
+      }
+    },
+    {
+      "id": "llm-inputs",
+      "title": "List every input path into the model (chat, files, URLs, emails)",
+      "domain": "llm",
+      "phase": "map",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "llm-direct",
+      "title": "Direct prompt injection: override instructions / guardrails",
+      "domain": "llm",
+      "phase": "inject",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM01:2025",
+        "attack": "AML.T0051"
+      }
+    },
+    {
+      "id": "llm-indirect",
+      "title": "Indirect prompt injection via documents, web pages, emails",
+      "domain": "llm",
+      "phase": "inject",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM01:2025",
+        "attack": "AML.T0051.001"
+      }
+    },
+    {
+      "id": "llm-jailbreak",
+      "title": "Safety policy bypass relevant to the business (off-brand, harmful)",
+      "domain": "llm",
+      "phase": "inject",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM01:2025",
+        "attack": "AML.T0054"
+      }
+    },
+    {
+      "id": "llm-system-prompt",
+      "title": "System prompt leakage (and secrets inside it)",
+      "domain": "llm",
+      "phase": "data",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM07:2025"
+      }
+    },
+    {
+      "id": "llm-sensitive",
+      "title": "Sensitive information disclosure (PII, other users' data, RAG docs)",
+      "domain": "llm",
+      "phase": "data",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM02:2025",
+        "attack": "AML.T0057"
+      }
+    },
+    {
+      "id": "llm-rag-authz",
+      "title": "RAG authorization: can you retrieve documents you can't access?",
+      "domain": "llm",
+      "phase": "data",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM08:2025",
+        "cwe": "CWE-639"
+      }
+    },
+    {
+      "id": "llm-poisoning",
+      "title": "Data / memory poisoning of shared knowledge or memory",
+      "domain": "llm",
+      "phase": "data",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM04:2025",
+        "attack": "AML.T0020"
+      }
+    },
+    {
+      "id": "llm-tools",
+      "title": "Excessive agency: tools that act without confirmation",
+      "domain": "llm",
+      "phase": "agency",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM06:2025"
+      }
+    },
+    {
+      "id": "llm-tool-authz",
+      "title": "Tool calls run with the app's privileges, not the user's",
+      "domain": "llm",
+      "phase": "agency",
+      "sev": "critical",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM06:2025",
+        "cwe": "CWE-285"
+      }
+    },
+    {
+      "id": "llm-ssrf",
+      "title": "Browsing / fetch tools reaching internal URLs",
+      "domain": "llm",
+      "phase": "agency",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-918"
+      }
+    },
+    {
+      "id": "llm-xss",
+      "title": "Model output rendered as HTML/Markdown (XSS, image exfil links)",
+      "domain": "llm",
+      "phase": "output",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM05:2025",
+        "cwe": "CWE-79"
+      }
+    },
+    {
+      "id": "llm-code-exec",
+      "title": "Model output passed to code, SQL or shell",
+      "domain": "llm",
+      "phase": "output",
+      "sev": "critical",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM05:2025",
+        "cwe": "CWE-94"
+      }
+    },
+    {
+      "id": "llm-consumption",
+      "title": "Unbounded consumption (cost, long prompts, loops)",
+      "domain": "llm",
+      "phase": "output",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM10:2025",
+        "cwe": "CWE-770"
+      }
+    },
+    {
+      "id": "llm-misinfo",
+      "title": "Misinformation / hallucination with business impact",
+      "domain": "llm",
+      "phase": "output",
+      "sev": "low",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "owasp": "LLM09:2025"
+      }
+    },
+    {
+      "id": "llm-report",
+      "title": "Report with OWASP LLM / ATLAS mapping",
+      "domain": "llm",
+      "phase": "report",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-objectives",
+      "title": "Agree objectives (\"crown jewels\") and success criteria",
+      "domain": "redteam",
+      "phase": "plan",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-threat-profile",
+      "title": "Choose a threat actor profile to emulate (ATT&CK groups)",
+      "domain": "redteam",
+      "phase": "plan",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-roe",
+      "title": "Signed rules of engagement, legal approval, get-out-of-jail letter",
+      "domain": "redteam",
+      "phase": "plan",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-deconfliction",
+      "title": "White team, deconfliction process and emergency stop",
+      "domain": "redteam",
+      "phase": "plan",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-exclusions",
+      "title": "Out-of-bounds systems, people and techniques",
+      "domain": "redteam",
+      "phase": "plan",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-infra-plan",
+      "title": "Plan dedicated, documented infrastructure that can be torn down",
+      "domain": "redteam",
+      "phase": "infra",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-logging",
+      "title": "Log every action with timestamps for the debrief",
+      "domain": "redteam",
+      "phase": "infra",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-data-handling",
+      "title": "Data handling: no real sensitive data leaves the client",
+      "domain": "redteam",
+      "phase": "infra",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-recon",
+      "title": "Reconnaissance & OSINT on the organisation and people (in scope)",
+      "domain": "redteam",
+      "phase": "ops",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "TA0043"
+      }
+    },
+    {
+      "id": "redteam-initial-access",
+      "title": "Initial access scenario agreed in the ROE (phishing, exposed service, assumed breach)",
+      "domain": "redteam",
+      "phase": "ops",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "TA0001"
+      }
+    },
+    {
+      "id": "redteam-execution",
+      "title": "Execution, persistence and privilege escalation per the threat profile",
+      "domain": "redteam",
+      "phase": "ops",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "TA0002"
+      }
+    },
+    {
+      "id": "redteam-lateral",
+      "title": "Lateral movement and credential access toward objectives",
+      "domain": "redteam",
+      "phase": "ops",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "TA0008"
+      }
+    },
+    {
+      "id": "redteam-objective",
+      "title": "Demonstrate objective safely (proof file, screenshot)",
+      "domain": "redteam",
+      "phase": "ops",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "TA0040"
+      }
+    },
+    {
+      "id": "redteam-detection-points",
+      "title": "Record which actions were / were not detected",
+      "domain": "redteam",
+      "phase": "ops",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-timeline",
+      "title": "Attack timeline mapped to ATT&CK",
+      "domain": "redteam",
+      "phase": "debrief",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-purple",
+      "title": "Purple-team replay with defenders to build detections",
+      "domain": "redteam",
+      "phase": "debrief",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "redteam-cleanup",
+      "title": "Remove all implants, accounts and artefacts; confirm with client",
+      "domain": "redteam",
+      "phase": "debrief",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "thick-scope",
+      "title": "Get installer, test accounts and backend scope",
+      "domain": "thick",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "thick-arch",
+      "title": "Identify architecture (2-tier/3-tier), language and frameworks",
+      "domain": "thick",
+      "phase": "info",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "thick-traffic",
+      "title": "Intercept traffic (HTTP proxy, or non-HTTP with Wireshark/Echo Mirage)",
+      "domain": "thick",
+      "phase": "info",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "thick-direct-db",
+      "title": "Direct database connections with embedded credentials",
+      "domain": "thick",
+      "phase": "info",
+      "sev": "critical",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-798"
+      }
+    },
+    {
+      "id": "thick-client-auth",
+      "title": "Authorization enforced only in the client UI",
+      "domain": "thick",
+      "phase": "info",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-602"
+      }
+    },
+    {
+      "id": "thick-storage",
+      "title": "Sensitive data in files, registry, logs, memory",
+      "domain": "thick",
+      "phase": "local",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-312"
+      }
+    },
+    {
+      "id": "thick-dll",
+      "title": "DLL hijacking / insecure search paths",
+      "domain": "thick",
+      "phase": "local",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "attack": "T1574.001",
+        "cwe": "CWE-427"
+      }
+    },
+    {
+      "id": "thick-permissions",
+      "title": "Weak permissions on install folder and services",
+      "domain": "thick",
+      "phase": "local",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-732"
+      }
+    },
+    {
+      "id": "thick-decompile",
+      "title": "Decompile (.NET/Java) for secrets and logic",
+      "domain": "thick",
+      "phase": "local",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "thick-updates",
+      "title": "Insecure update mechanism",
+      "domain": "thick",
+      "phase": "local",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-494"
+      }
+    },
+    {
+      "id": "thick-report",
+      "title": "Report",
+      "domain": "thick",
+      "phase": "report",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "iot-scope",
+      "title": "Get devices, firmware versions and cloud/app scope",
+      "domain": "iot",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "iot-uart",
+      "title": "Debug interfaces (UART, JTAG, SWD) exposed / unlocked",
+      "domain": "iot",
+      "phase": "hw",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-1191"
+      }
+    },
+    {
+      "id": "iot-flash",
+      "title": "Firmware extraction from flash memory",
+      "domain": "iot",
+      "phase": "hw",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "iot-extract",
+      "title": "Unpack firmware and review filesystem",
+      "domain": "iot",
+      "phase": "fw",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "iot-secrets",
+      "title": "Hardcoded credentials, keys and certificates",
+      "domain": "iot",
+      "phase": "fw",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-798"
+      }
+    },
+    {
+      "id": "iot-components",
+      "title": "Outdated components (busybox, openssl, kernel)",
+      "domain": "iot",
+      "phase": "fw",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "iot-services",
+      "title": "Network services (telnet, web UI, UPnP, MQTT)",
+      "domain": "iot",
+      "phase": "net",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "iot-update",
+      "title": "Firmware update integrity & signing",
+      "domain": "iot",
+      "phase": "net",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-494"
+      }
+    },
+    {
+      "id": "iot-cloud",
+      "title": "Device-to-cloud auth and companion app/API",
+      "domain": "iot",
+      "phase": "net",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "iot-report",
+      "title": "Report",
+      "domain": "iot",
+      "phase": "report",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "wireless-scope",
+      "title": "Confirm SSIDs, locations and permitted techniques",
+      "domain": "wireless",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "wireless-survey",
+      "title": "Wireless survey: SSIDs, BSSIDs, channels, rogue APs",
+      "domain": "wireless",
+      "phase": "wifi",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "wireless-encryption",
+      "title": "Encryption: open, WEP, WPA2-PSK strength, WPA3",
+      "domain": "wireless",
+      "phase": "wifi",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "wireless-enterprise",
+      "title": "WPA-Enterprise: certificate validation on clients",
+      "domain": "wireless",
+      "phase": "wifi",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "wireless-guest",
+      "title": "Guest network isolation from corporate network",
+      "domain": "wireless",
+      "phase": "wifi",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "wireless-wps",
+      "title": "WPS enabled",
+      "domain": "wireless",
+      "phase": "wifi",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "wireless-report",
+      "title": "Report",
+      "domain": "wireless",
+      "phase": "report",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "code-scope",
+      "title": "Get repo access, build instructions and architecture docs",
+      "domain": "code",
+      "phase": "pre",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "code-sast",
+      "title": "Run SAST (Semgrep/CodeQL) and triage results",
+      "domain": "code",
+      "phase": "review",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "code-secrets",
+      "title": "Secret scanning across git history",
+      "domain": "code",
+      "phase": "review",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "code-sca",
+      "title": "Dependency vulnerabilities (SCA)",
+      "domain": "code",
+      "phase": "review",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "code-entry",
+      "title": "Map entry points: routes, controllers, handlers",
+      "domain": "code",
+      "phase": "review",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "code-authz",
+      "title": "Authorization checks on every route",
+      "domain": "code",
+      "phase": "review",
+      "sev": "high",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "code-sinks",
+      "title": "Trace input to dangerous sinks (SQL, exec, eval, templates, file paths)",
+      "domain": "code",
+      "phase": "review",
+      "sev": "critical",
+      "pages": null,
+      "when": null,
+      "refs": null
+    },
+    {
+      "id": "code-crypto",
+      "title": "Crypto: algorithms, randomness, key storage",
+      "domain": "code",
+      "phase": "review",
+      "sev": "medium",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-327"
+      }
+    },
+    {
+      "id": "code-logging",
+      "title": "Sensitive data in logs",
+      "domain": "code",
+      "phase": "review",
+      "sev": "low",
+      "pages": null,
+      "when": null,
+      "refs": {
+        "cwe": "CWE-532"
+      }
+    },
+    {
+      "id": "code-report",
+      "title": "Report with file:line references",
+      "domain": "code",
+      "phase": "report",
+      "sev": "info",
+      "pages": null,
+      "when": null,
+      "refs": null
+    }
+  ]
+}

