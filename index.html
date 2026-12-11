@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- Security hardening (defense-in-depth). The site is fully self-hosted and
+     uses no third-party scripts, so a strict CSP costs nothing and shrinks the
+     blast radius of any future content bug: no inline/remote scripts can run,
+     the page cannot be framed (clickjacking), and no base-tag/plugin tricks.
+     GitHub Pages can't send response headers, so these are meta-tag equivalents. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta name="referrer" content="no-referrer" />
 <title>My-Caido — Bug Bounty & Pentest Toolkit</title>
 <meta name="description" content="A Caido-based web/API pentest toolkit: passive & active scanning workflows, 30+ payload sets, OWASP+ vulnerability explainers, a 300+ item pentest checklist, and a step-by-step usage guide." />
 <link rel="stylesheet" href="assets/style.css?v=7" />
