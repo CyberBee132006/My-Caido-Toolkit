@@ -27,33 +27,38 @@ bin dir to your PATH if prompted (`export PATH="$PATH:$(go env GOPATH)/bin"`).
 ## Run
 
 ```bash
-# passive-heavy recon, push the live crawl INTO Caido, add a nuclei sweep:
+# full recon, push the live crawl INTO Caido, add a nuclei sweep:
 ./tools/recon/recon.sh example.com --caido --nuclei
 
-# also port-scan, custom Caido proxy port:
-./tools/recon/recon.sh example.com --caido --ports --proxy 127.0.0.1:8081
+# add ffuf content discovery (needs a wordlist) and a port scan:
+./tools/recon/recon.sh example.com --caido --fuzz --wordlist ~/wordlists/common.txt --ports
 ```
 
-> ⚠️ **Authorized targets only.** Phases 3–8 send traffic to the target. Use it
+> ⚠️ **Authorized targets only.** Most phases send traffic to the target. Use it
 > on your own assets or inside a written bug-bounty / pentest scope.
 
 ---
 
-## The 8 phases
+## The 10-tool flow
 
-| # | Phase | Tools | Output |
-|---|-------|-------|--------|
-| 1 | Subdomain enum (passive) | `subfinder`, `assetfinder` | `all.subs` |
-| 2 | DNS resolve | `dnsx` | `resolved.subs` |
-| 3 | Live web hosts | `httpx` (title/tech/status) | `live.txt`, `live.json` |
-| 4 | Port scan *(opt)* | `naabu` | `ports.txt` |
-| 5 | Crawl + archived URLs | `katana`, `gau`, `waybackurls` | `all.urls` |
-| 6 | Parameter triage | `gf` patterns | `gf/xss.txt`, `gf/sqli.txt`, … |
-| 7 | Vuln sweep *(opt)* | `nuclei` | `nuclei.txt` |
-| 8 | **Caido handoff** | scope + proxied crawl | `caido/` |
+This mirrors the popular free "recon → proxy" setup (Burp → **Caido** for us):
 
-Each phase feeds the next: subdomains → resolve → live → crawl → param-triage →
-hand the prioritised URLs to Caido.
+| # | Tool | Job | Output |
+|---|------|-----|--------|
+| 1 | `subfinder` (+`assetfinder`, `dnsx`) | subdomains → resolve | `all.subs`, `resolved.subs` |
+| 2 | `httpx` | which are **live** (title/tech/status) | `live.txt`, `live.json` |
+| 3 | `gowitness` | **screenshot** every live host | `screenshots/` |
+| 4 | `waymore` (+`gau`,`waybackurls`) | archived / **"deleted" pages** | `all.urls` |
+| 5 | `katana` | **crawl every link** (proxy into Caido) | `all.urls`, `js/js-urls.txt` |
+| 6 | `jsluice` | **keys & endpoints in JavaScript** | `js/secrets.txt`, `js/endpoints.txt` |
+| 7 | `ffuf` *(`--fuzz`)* | brute **hidden pages** | `ffuf.txt` |
+| 8 | `nuclei` *(`--nuclei`)* | **known bugs / CVEs** | `nuclei.txt` |
+| 9 | `gf` | bucket params by **bug class** | `gf/xss.txt`, `gf/sqli.txt`, … |
+| 10 | **Caido handoff** + triage pointer | scope + proxied crawl | `caido/` |
+
+*(`naabu` port scan available with `--ports`.)* Step 10 — the *"AI runs it for
+you"* part of the setup — points you straight at the toolkit's triage, payload,
+OOB and report tools to finish each lead.
 
 ---
 
@@ -65,12 +70,20 @@ hand the prioritised URLs to Caido.
   dead records.
 - **httpx** — the workhorse: which hosts answer HTTP(S), their title, status,
   and detected tech (CMS, framework, server). This is your "what is this?" map.
+- **gowitness** — screenshots every live host so you can eyeball hundreds of
+  apps fast and spot logins, admin panels, and odd/forgotten apps at a glance.
 - **naabu** — fast port scan to spot non-web services (SSH, DBs, admin panels).
+- **waymore / gau / waybackurls** — pull **historical / "deleted"** URLs (old
+  endpoints, params, routes that are often still live but forgotten) from the
+  Wayback Machine, OTX, Common Crawl and URLScan.
 - **katana** — a modern, JS-aware crawler. Crucially it can **proxy through
   Caido**, so everything it finds lands in Caido's history automatically.
-- **gau / waybackurls** — pull **historical** URLs (old endpoints, params, and
-  routes that are often still live but forgotten) from the Wayback Machine, OTX,
-  and Common Crawl.
+- **jsluice** — parses JavaScript to extract **endpoints and secrets** (API
+  keys, tokens, hidden URLs) that never appear in the HTML. The pipeline fetches
+  the JS files katana found and runs `jsluice urls` + `jsluice secrets`.
+- **ffuf** — brute-forces **hidden paths** (admin panels, backups, debug routes)
+  with a wordlist. Gated behind `--fuzz` because it's loud and slow; pass
+  `--wordlist` or install SecLists.
 - **gf** — greps the URL list into **bug-class buckets** (xss, sqli, ssrf, lfi,
   redirect, ssti…) by their parameters — your prioritised test list.
 - **nuclei** — template-based scanner for known CVEs and misconfigurations.
@@ -112,8 +125,11 @@ recon-example.com-YYYYMMDD/
 ├── resolved.subs     those that resolve
 ├── live.txt          live web hosts (URLs)
 ├── live.json         httpx details (title, tech, status)
+├── screenshots/      gowitness screenshots of every live host
 ├── ports.txt         open ports            (with --ports)
-├── all.urls          crawled + archived URLs
+├── all.urls          crawled + archived URLs (waymore/gau/wayback/katana)
+├── js/               js-urls.txt, endpoints.txt, secrets.txt  (jsluice)
+├── ffuf.txt          hidden paths          (with --fuzz)
 ├── gf/               parameter-triage buckets (xss, sqli, ssrf, lfi, …)
 ├── nuclei.txt        nuclei findings       (with --nuclei)
 └── caido/            → scope-include.txt, hosts.txt, urls-seed.txt

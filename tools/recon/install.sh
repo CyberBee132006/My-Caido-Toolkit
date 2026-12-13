@@ -61,8 +61,11 @@ TOOLS=(
   "assetfinder|github.com/tomnomnom/assetfinder@latest||more subdomains (different sources)"
   "dnsx|github.com/projectdiscovery/dnsx/cmd/dnsx@latest|dnsx|fast DNS resolver / brute"
   "httpx|github.com/projectdiscovery/httpx/cmd/httpx@latest|httpx|probe which hosts are alive + tech/title/status"
+  "gowitness|github.com/sensepost/gowitness@latest|gowitness|screenshot every live host (visual triage)"
   "naabu|github.com/projectdiscovery/naabu/v2/cmd/naabu@latest|naabu|fast port scan (SYN/CONNECT)"
   "katana|github.com/projectdiscovery/katana/cmd/katana@latest|katana|modern crawler (JS-aware), can proxy to Caido"
+  "jsluice|github.com/BishopFox/jsluice/cmd/jsluice@latest||extract URLs, endpoints & secrets from JavaScript"
+  "ffuf|github.com/ffuf/ffuf/v2@latest|ffuf|content discovery — brute-force hidden paths"
   "gau|github.com/lc/gau/v2/cmd/gau@latest|gau|pull historical URLs (Wayback/OTX/CommonCrawl)"
   "waybackurls|github.com/tomnomnom/waybackurls@latest||historical URLs from the Wayback Machine"
   "gf|github.com/tomnomnom/gf@latest||grep-for patterns (xss/sqli/ssrf/lfi candidate params)"
@@ -107,6 +110,20 @@ if have gf && [ ! -d "$HOME/.gf" ]; then
   else
     c_y "  ✗ gf patterns (~/.gf) MISSING — optional"
   fi
+fi
+
+# ---- waymore (Python tool — archived/"deleted" URL fetcher) -----------------
+if ! have waymore; then
+  if [ $CHECK_ONLY -eq 1 ]; then
+    c_y "  ✗ waymore — MISSING (archived/deleted URLs; pip/pipx install)"
+  else
+    c_y "  → installing waymore ..."
+    if have pipx; then pipx install waymore >/dev/null 2>&1 && c_g "    installed via pipx"
+    elif have pip3; then pip3 install --user waymore >/dev/null 2>&1 && c_g "    installed via pip3 --user"
+    else c_y "    install Python's pipx/pip first, then: pipx install waymore"; fi
+  fi
+else
+  c_g "  ✓ waymore — archived/deleted URLs"
 fi
 
 # ---- nuclei templates -------------------------------------------------------
