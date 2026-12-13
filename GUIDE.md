@@ -157,3 +157,38 @@ The **Checklist** tab is 300+ checks across 12+ areas (web, API, mobile, cloud, 
 ---
 
 *For authorized testing only. This toolkit teaches you to find bugs so they can be fixed.*
+
+---
+
+## 10. Automation tools (recon → prove → report)
+
+The `tools/` directory automates everything around Caido. Full details in
+[TOOLS.md](TOOLS.md); the fast path:
+
+```bash
+# one-time: install the recon toolchain (macOS/Linux, needs Go)
+./tools/recon/install.sh
+
+# 1) RECON straight into Caido (start Caido first; proxy on 127.0.0.1:8080)
+./tools/recon/recon.sh example.com --caido --nuclei
+#    → paste caido/scope-include.txt into Caido → Scope; the crawl populates HTTP history
+
+# 2) PROVE: generate context-aware payloads for a reflection you spotted
+python3 tools/payload-engine/payloadgen.py xss --reflect-file resp.html --marker CANARY
+
+# 3) BLIND bugs: run an OOB listener, then generate payloads
+./tools/oob/listen.sh                         # prints your c6xxxx.oast.fun domain
+python3 tools/oob/oob.py --domain c6xxxx.oast.fun
+
+# 4) TRIAGE a confusing response → which bug + which tool
+curl -s "https://t.tld/x?id='" | python3 tools/triage/triage.py
+
+# 5) REPORT it (CVSS + HackerOne/Bugcrowd format)
+python3 tools/report/report.py -f tools/report/finding.example.json > report.md
+```
+
+In the website, the **Tools**, **Labs** and **Dashboard** tabs cover the same flow
+interactively (the Dashboard keeps a private findings log in your browser), and the
+**BugHunter** Caido plugin now has in-app **Payload Engine** and **OOB** tabs.
+
+> ⚠️ Anything that sends traffic (recon, templates, probes) is for **authorized targets only**.

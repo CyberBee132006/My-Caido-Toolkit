@@ -420,6 +420,86 @@ function renderChecklistProgressOnly() {
   $("#chk-progress").innerHTML = `<b>${done}</b> / ${visible.length} done · ${CHK_DONE.size} total ticked`;
 }
 
+/* ================= Labs ================= */
+let LABS = [];
+function renderLabs(filter = "") {
+  const host = $("#labs-list");
+  if (!host) return;
+  const f = filter.trim().toLowerCase();
+  const rows = LABS.filter((l) => !f || l.class.toLowerCase().includes(f) || (l.tool || "").toLowerCase().includes(f));
+  host.innerHTML = rows.map((l) => `
+    <div class="lab-card">
+      <div class="lab-head"><h3>${escapeHtml(l.class)}</h3>
+        <span class="lab-tool">🧰 ${escapeHtml(l.tool || "")}</span></div>
+      <div class="lab-links">
+        ${(l.links || []).map((k) => `<a href="${escapeHtml(k.url)}" target="_blank" rel="noopener">${escapeHtml(k.name)} ↗</a>`).join("")}
+      </div>
+    </div>`).join("") || '<p class="muted">No labs match.</p>';
+}
+
+/* ================= Dashboard + findings log ================= */
+const FKEY = "mycaido.findings";
+const loadFindings = () => { try { return JSON.parse(localStorage.getItem(FKEY) || "[]"); } catch (e) { return []; } };
+const saveFindings = (a) => localStorage.setItem(FKEY, JSON.stringify(a));
+const SEV_ORDER = ["Critical", "High", "Medium", "Low", "Info"];
+const SEV_COLOR = { Critical: "#b00020", High: "#d9480f", Medium: "#b08900", Low: "#2b8a3e", Info: "#5f6b7a" };
+
+function renderDashboard() {
+  // top stat tiles (toolkit size + your progress)
+  const ds = $("#dash-stats");
+  if (ds && INDEX) {
+    const checks = (CHK.items || []).length;
+    const done = CHK_DONE ? CHK_DONE.size : 0;
+    const finds = loadFindings();
+    ds.innerHTML = [
+      ["Workflows", (INDEX.workflows || []).length],
+      ["Explainers", (INDEX.vulnerabilities || []).length],
+      ["Payload sets", (INDEX.payloads || []).length],
+      ["Checklist ticked", `${done} / ${checks}`],
+      ["Your findings", finds.length],
+    ].map(([k, v]) => `<div class="dash-tile"><div class="dash-num">${escapeHtml(String(v))}</div><div class="dash-lab">${escapeHtml(k)}</div></div>`).join("");
+  }
+  // checklist progress by area (from ticked set)
+  const dp = $("#dash-progress");
+  if (dp && CHK.domains) {
+    dp.innerHTML = CHK.domains.map((d) => {
+      const items = (CHK.items || []).filter((i) => i.domain === d.id);
+      const done = items.filter((i) => CHK_DONE && CHK_DONE.has(i.id)).length;
+      const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+      return `<div class="bar-row"><span class="bar-lab">${escapeHtml((d.icon || "") + " " + d.title)}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span>
+        <span class="bar-val">${done}/${items.length}</span></div>`;
+    }).join("");
+  }
+  renderFindings();
+}
+function renderFindings() {
+  const finds = loadFindings();
+  const sum = $("#find-summary");
+  if (sum) {
+    const bySev = SEV_ORDER.map((s) => [s, finds.filter((f) => f.sev === s).length]);
+    const max = Math.max(1, ...bySev.map((x) => x[1]));
+    sum.innerHTML = `<div class="sev-bars">` + bySev.map(([s, n]) =>
+      `<div class="sev-bar"><span class="sev-cnt">${n}</span>
+        <span class="sev-col" style="height:${Math.round((n / max) * 70) + 4}px;background:${SEV_COLOR[s]}"></span>
+        <span class="sev-lab">${s}</span></div>`).join("") + `</div>`;
+  }
+  const tbl = $("#find-table");
+  if (tbl) {
+    if (!finds.length) { tbl.innerHTML = '<p class="muted">No findings logged yet. Add one above as you confirm bugs.</p>'; return; }
+    tbl.innerHTML = `<table class="find-tbl"><thead><tr><th>Severity</th><th>Class</th><th>Title</th><th>Target</th><th></th></tr></thead><tbody>` +
+      finds.map((f, i) => `<tr>
+        <td><span class="sev-pill" style="background:${SEV_COLOR[f.sev] || "#555"}">${escapeHtml(f.sev)}</span></td>
+        <td>${escapeHtml(f.cls)}</td><td>${escapeHtml(f.title)}</td>
+        <td class="muted">${escapeHtml(f.target || "")}</td>
+        <td><button class="find-del" data-i="${i}" title="delete">✕</button></td></tr>`).join("") +
+      `</tbody></table>`;
+    tbl.querySelectorAll(".find-del").forEach((b) => b.addEventListener("click", () => {
+      const a = loadFindings(); a.splice(+b.dataset.i, 1); saveFindings(a); renderDashboard();
+    }));
+  }
+}
+
 /* ---------- boot ---------- */
 (async function init() {
   try {
@@ -459,6 +539,27 @@ function renderChecklistProgressOnly() {
   try { $("#overview-reader").innerHTML = renderMarkdown(await fetchText("vulnerabilities/00-overview.md"), "vulnerabilities/"); } catch (e) {}
   try { $("#resources-reader").innerHTML = renderMarkdown(await fetchText("RESOURCES.md"), ""); } catch (e) { $("#resources-reader").innerHTML = '<p class="muted">See RESOURCES.md in the repo.</p>'; }
   try { $("#guide-reader").innerHTML = renderMarkdown(await fetchText("GUIDE.md"), ""); } catch (e) { $("#guide-reader").innerHTML = '<p class="muted">See GUIDE.md in the repo.</p>'; }
+  try { $("#tools-reader").innerHTML = renderMarkdown(await fetchText("TOOLS.md"), ""); } catch (e) { $("#tools-reader").innerHTML = '<p class="muted">See TOOLS.md and the tools/ directory in the repo.</p>'; }
+
+  // Labs
+  try {
+    LABS = (JSON.parse(await fetchText("web/data/labs.json")).labs) || [];
+    renderLabs();
+    if ($("#labs-search")) $("#labs-search").addEventListener("input", (e) => renderLabs(e.target.value));
+  } catch (e) { if ($("#labs-list")) $("#labs-list").innerHTML = '<p class="muted">Could not load labs.json.</p>'; }
+
+  // Dashboard + findings log
+  renderDashboard();
+  const ff = $("#find-form");
+  if (ff) ff.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(ff);
+    const a = loadFindings();
+    a.unshift({ title: (fd.get("title") || "").toString().slice(0, 200),
+                target: (fd.get("target") || "").toString().slice(0, 300),
+                cls: fd.get("cls"), sev: fd.get("sev"), ts: Date.now() });
+    saveFindings(a); ff.reset(); renderDashboard();
+  });
   try { $("#coverage-reader").innerHTML = renderMarkdown(await fetchText("COVERAGE.md"), ""); } catch (e) { $("#coverage-reader").innerHTML = '<p class="muted">See COVERAGE.md in the repo.</p>'; }
 
   $("#vuln-search").addEventListener("input", (e) => renderVulnList(e.target.value));

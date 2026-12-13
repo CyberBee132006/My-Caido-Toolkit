@@ -15,6 +15,26 @@ into an opinionated bug-hunting workbench:
   *inside* Caido.
 - A **companion guide** for the fields Caido doesn't natively cover (network, cloud, AI/LLM).
 
+### 🚀 Automation layer (`tools/` — see [TOOLS.md](TOOLS.md))
+The toolkit also automates the parts Caido can't do alone — a *recon → proxy → prove →
+report* pipeline:
+
+- **Auto-recon pipeline** ([`tools/recon`](tools/recon)) — subfinder → httpx → katana →
+  gf → nuclei, then hands the whole attack surface to Caido (scope file + proxied crawl).
+- **Smart payload engine** ([`tools/payload-engine`](tools/payload-engine)) — context
+  detection + chainable WAF-bypass encoders.
+- **OOB helper** ([`tools/oob`](tools/oob)) — blind SSRF/XSS/SQLi/RCE/XXE via interactsh.
+- **Offline triage** ([`tools/triage`](tools/triage)) — paste a response → likely vuln
+  class + which tool to use (no API key).
+- **Report generator** ([`tools/report`](tools/report)) — finding → CVSS-scored,
+  HackerOne/Bugcrowd-ready markdown.
+- **Custom nuclei templates** ([`templates`](templates)) + a Caido-proxy-aware runner.
+- **Backend scanner plugin** ([`plugins/bughunter-scanner`](plugins/bughunter-scanner)) —
+  replays a request with probes and raises **Findings**; the frontend plugin now has an
+  in-app **Payload Engine** and **OOB** generator.
+- The website gained **Tools**, **Labs** (hands-on practice per bug class) and a
+  **Dashboard** (progress + a private findings log).
+
 Every script and file is **heavily commented** so you can read, understand, and extend it.
 
 ---

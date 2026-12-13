@@ -12,7 +12,7 @@
 <meta name="referrer" content="no-referrer" />
 <title>My-Caido — Bug Bounty & Pentest Toolkit</title>
 <meta name="description" content="A Caido-based web/API pentest toolkit: passive & active scanning workflows, 30+ payload sets, OWASP+ vulnerability explainers, a 300+ item pentest checklist, and a step-by-step usage guide." />
-<link rel="stylesheet" href="assets/style.css?v=7" />
+<link rel="stylesheet" href="assets/style.css?v=8" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
 </head>
 <body>
@@ -30,6 +30,9 @@
     <button data-view="vulns">Vulnerabilities</button>
     <button data-view="payloads">Payloads</button>
     <button data-view="workflows">Workflows</button>
+    <button data-view="tools">Tools</button>
+    <button data-view="labs">Labs</button>
+    <button data-view="dashboard">Dashboard</button>
     <button data-view="guide">Guide</button>
     <button data-view="coverage">Coverage</button>
     <button data-view="resources">Resources</button>
@@ -126,6 +129,44 @@
     <div id="workflow-list"></div>
   </section>
 
+  <!-- Tools (CLI automation: recon, payload engine, OOB, report, triage) -->
+  <section id="view-tools" class="view">
+    <article class="reader" id="tools-reader"><p class="muted">Loading tools…</p></article>
+  </section>
+
+  <!-- Labs: hands-on practice per vuln class -->
+  <section id="view-labs" class="view">
+    <h2 class="sec-title">Interactive labs</h2>
+    <p class="muted">Practise each bug class on a free lab, then prove it with the matching toolkit piece.
+      <strong>Authorized labs only.</strong></p>
+    <input id="labs-search" class="wf-searchbox" type="search" placeholder="Filter labs by class…" autocomplete="off">
+    <div id="labs-list"></div>
+  </section>
+
+  <!-- Dashboard: progress + a personal findings log (saved in your browser) -->
+  <section id="view-dashboard" class="view">
+    <h2 class="sec-title">Dashboard</h2>
+    <div id="dash-stats" class="dash-grid"></div>
+    <h3 class="sec-sub">Checklist progress by area</h3>
+    <div id="dash-progress"></div>
+    <h3 class="sec-sub">Findings log <span class="muted">(saved privately in this browser)</span></h3>
+    <form id="find-form" class="find-form" autocomplete="off">
+      <input name="title" placeholder="Finding title" required>
+      <input name="target" placeholder="target / URL">
+      <select name="cls">
+        <option>XSS</option><option>SQL Injection</option><option>SSRF</option><option>IDOR / BOLA</option>
+        <option>SSTI</option><option>LFI</option><option>CORS</option><option>JWT</option>
+        <option>Open Redirect</option><option>Business Logic</option><option>Other</option>
+      </select>
+      <select name="sev">
+        <option>Critical</option><option>High</option><option>Medium</option><option>Low</option><option>Info</option>
+      </select>
+      <button type="submit">Add</button>
+    </form>
+    <div id="find-summary"></div>
+    <div id="find-table"></div>
+  </section>
+
   <!-- Guide -->
   <section id="view-guide" class="view">
     <article class="reader" id="guide-reader"><p class="muted">Loading guide…</p></article>
@@ -147,6 +188,6 @@
      · Built for learning. Read the code, break it, improve it. Checklist progress is saved in your browser.</p>
 </footer>
 
-<script src="assets/app.js?v=7"></script>
+<script src="assets/app.js?v=8"></script>
 </body>
 </html>

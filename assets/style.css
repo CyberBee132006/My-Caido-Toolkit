@@ -251,3 +251,47 @@ footer a:hover { text-decoration: underline; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .hero h2 { font-size: 23px; }
 }
+
+/* ===== Tools / Labs / Dashboard tabs (added with the power-up features) ===== */
+.sec-title{font-size:20px;margin:4px 0 6px;color:var(--fg);}
+.sec-sub{font-size:15px;margin:22px 0 10px;color:var(--fg);border-top:1px solid var(--border);padding-top:16px;}
+
+/* Labs */
+.lab-card{border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:var(--panel);box-shadow:var(--shadow);}
+.lab-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;}
+.lab-head h3{margin:0;font-size:15px;color:var(--green-d);}
+.lab-tool{font-size:12px;color:var(--fg-faint);font-family:var(--mono);}
+.lab-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;}
+.lab-links a{font-size:13px;color:var(--link);text-decoration:none;}
+.lab-links a:hover{text-decoration:underline;}
+
+/* Dashboard tiles */
+.dash-grid{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 4px;}
+.dash-tile{flex:1 1 120px;border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;background:var(--panel);box-shadow:var(--shadow);}
+.dash-num{font-size:24px;font-weight:700;color:var(--green-d);}
+.dash-lab{font-size:12px;color:var(--fg-faint);margin-top:2px;}
+
+/* progress bars */
+.bar-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px;}
+.bar-lab{flex:0 0 220px;color:var(--fg-dim);}
+.bar-track{flex:1;height:10px;background:var(--bg-soft);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.bar-fill{display:block;height:100%;background:var(--green);}
+.bar-val{flex:0 0 60px;text-align:right;color:var(--fg-faint);font-variant-numeric:tabular-nums;}
+
+/* findings log */
+.find-form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px;}
+.find-form input,.find-form select{padding:7px 10px;border:1px solid var(--border-2);border-radius:7px;background:var(--panel);color:var(--fg);font-size:13px;}
+.find-form input[name=title]{flex:1 1 220px;}
+.find-form button{padding:7px 16px;border:none;border-radius:7px;background:var(--green);color:#fff;font-weight:600;cursor:pointer;}
+.find-form button:hover{background:var(--green-d);}
+.sev-bars{display:flex;align-items:flex-end;gap:18px;height:100px;padding:8px 4px;}
+.sev-bar{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.sev-col{width:34px;border-radius:4px 4px 0 0;}
+.sev-cnt{font-size:12px;color:var(--fg-dim);font-weight:600;}
+.sev-lab{font-size:11px;color:var(--fg-faint);}
+.find-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;}
+.find-tbl th,.find-tbl td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);}
+.find-tbl th{color:var(--fg-faint);font-weight:600;}
+.sev-pill{color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;}
+.find-del{border:none;background:none;color:var(--fg-faint);cursor:pointer;font-size:13px;}
+.find-del:hover{color:var(--sev-crit);}

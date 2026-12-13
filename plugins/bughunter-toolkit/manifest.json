@@ -1,8 +1,8 @@
 {
   "id": "bughunter-toolkit",
   "name": "BugHunter Toolkit",
-  "version": "1.0.0",
-  "description": "In-app payload library, OWASP methodology checklist and HTTPQL cheat-sheet for bug bounty / pentesting. Adds a BugHunter page to the Caido sidebar.",
+  "version": "1.1.0",
+  "description": "In-app bug-hunting workbench: interactive context-aware payload engine, OOB (blind-vuln) generator, payload library, OWASP methodology checklist and HTTPQL cheat-sheet. Adds a BugHunter page + right-click command to Caido.",
   "author": {
     "name": "praneeth132006",
     "url": "https://github.com/praneeth132006/My-Caido-"
