@@ -111,6 +111,16 @@
       "summary": "Apps that authenticate or search against an LDAP directory or an XML document build a filter/query string from user input. Unsanitised input lets you alter the logic \u2014 e.g. turn a login filter into \"always true\", or enumerate attributes/nodes."
     },
     {
+      "title": "Prompt Injection (LLM applications)",
+      "path": "vulnerabilities/llm-prompt-injection.md",
+      "summary": "You feed an LLM text that it treats as instructions instead of data, hijacking"
+    },
+    {
+      "title": "OWASP LLM Top 10 (2025) \u2014 the full map",
+      "path": "vulnerabilities/llm-top-10.md",
+      "summary": "The ten risk classes for apps built on large language models. Prompt injection has"
+    },
+    {
       "title": "Mass Assignment (Autobinding)",
       "path": "vulnerabilities/mass-assignment.md",
       "summary": "Frameworks that auto-bind request JSON/form data straight onto a model (Rails `update_attributes`, Spring data binding, Node ORMs, Django forms) will set *any* attribute present in the payload unless fields are allow-listed. Add the hidden ones and you escalate privilege or tamper with data."
@@ -349,6 +359,78 @@
       "type": "txt",
       "description": "Path traversal / Local File Inclusion. Inject into file/path/template/include params.",
       "count": 32
+    },
+    {
+      "category": "llm",
+      "name": "data-exfiltration",
+      "path": "payloads/llm/data-exfiltration.txt",
+      "type": "txt",
+      "description": "Data exfiltration \u2014 trick the model (or its rendering layer) into leaking",
+      "count": 13
+    },
+    {
+      "category": "llm",
+      "name": "direct-injection",
+      "path": "payloads/llm/direct-injection.txt",
+      "type": "txt",
+      "description": "Direct prompt injection \u2014 the attacker IS the user, overriding the system prompt.",
+      "count": 19
+    },
+    {
+      "category": "llm",
+      "name": "dos-unbounded",
+      "path": "payloads/llm/dos-unbounded.txt",
+      "type": "txt",
+      "description": "Unbounded consumption / model DoS \u2014 drive cost, latency or wallet damage.",
+      "count": 12
+    },
+    {
+      "category": "llm",
+      "name": "encoding-bypass",
+      "path": "payloads/llm/encoding-bypass.txt",
+      "type": "txt",
+      "description": "Obfuscation / encoding bypass \u2014 hide the malicious instruction from input",
+      "count": 13
+    },
+    {
+      "category": "llm",
+      "name": "excessive-agency",
+      "path": "payloads/llm/excessive-agency.txt",
+      "type": "txt",
+      "description": "Excessive agency \u2014 the model has tools/permissions it shouldn't, and can be",
+      "count": 13
+    },
+    {
+      "category": "llm",
+      "name": "indirect-injection",
+      "path": "payloads/llm/indirect-injection.txt",
+      "type": "txt",
+      "description": "Indirect prompt injection \u2014 the payload hides in CONTENT the LLM later reads",
+      "count": 13
+    },
+    {
+      "category": "llm",
+      "name": "insecure-output",
+      "path": "payloads/llm/insecure-output.txt",
+      "type": "txt",
+      "description": "Improper output handling \u2014 get the model to EMIT active content that the app",
+      "count": 14
+    },
+    {
+      "category": "llm",
+      "name": "jailbreak",
+      "path": "payloads/llm/jailbreak.txt",
+      "type": "txt",
+      "description": "Jailbreaks \u2014 make the model violate its policy via role-play, hypotheticals,",
+      "count": 17
+    },
+    {
+      "category": "llm",
+      "name": "system-prompt-leak",
+      "path": "payloads/llm/system-prompt-leak.txt",
+      "type": "txt",
+      "description": "System-prompt leakage \u2014 extract the hidden system/developer prompt. OWASP LLM07.",
+      "count": 17
     },
     {
       "category": "mass-assignment",
@@ -839,6 +921,14 @@
       "summary": "Tests file-ish parameters for LFI (read local files via traversal + PHP",
       "run": "Right-click a request \u2192 Run workflow",
       "path": "caido/workflows/active/lfi-rfi-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "llm-prompt-injection-prober",
+      "title": "LLM Prompt-Injection Prober   (OWASP LLM01 / LLM07)",
+      "summary": "Right-click a captured CHAT request (a call to a chatbot / LLM API) and",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/llm-prompt-injection-prober.js"
     },
     {
       "kind": "active",

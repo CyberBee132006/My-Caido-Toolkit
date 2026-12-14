@@ -226,3 +226,25 @@ Every Burp Suite capability, mapped to where this toolkit covers it. ✅ = done,
 Browser plugins can't open raw sockets, so the **Intruder** tab builds the exact
 `intruder.py` command instead of sending in-page; everything else above runs
 directly inside Caido or as a stdlib Python CLI.
+
+---
+
+## 5. AI / LLM applications — OWASP LLM Top 10 (2025)
+
+Caido proxies the HTTP to a chatbot/LLM API, so the toolkit tests LLM apps too.
+
+| Risk | Dynamic test | Knowledge |
+|------|--------------|-----------|
+| LLM01 Prompt injection | 🆕 `tools/llm/llmtest.py` + 5 payload sets + Caido *LLM Prompt-Injection Prober* workflow + BugHunter *AI/LLM* tab | [deep page](vulnerabilities/llm-prompt-injection.md) |
+| LLM02 Sensitive info disclosure | 🆕 `llmtest.py` secret regexes + leak/exfil payloads | [LLM Top 10](vulnerabilities/llm-top-10.md) |
+| LLM03 Supply chain | review | LLM Top 10 + [vulnerable components](vulnerabilities/vulnerable-components.md) |
+| LLM04 Data/model poisoning | trigger-phrase probes | LLM Top 10 |
+| LLM05 Improper output handling | 🆕 `insecure-output` payloads → confirm in app | LLM Top 10 + [XSS](vulnerabilities/xss.md) |
+| LLM06 Excessive agency | 🆕 `excessive-agency` payloads | LLM Top 10 |
+| LLM07 System-prompt leakage | 🆕 `system-prompt-leak` payloads + `--leak-marker` | LLM Top 10 |
+| LLM08 Vector/embedding weaknesses | cross-tenant retrieval probes | LLM Top 10 |
+| LLM09 Misinformation/overreliance | factual-trap probes | LLM Top 10 |
+| LLM10 Unbounded consumption | 🆕 `dos-unbounded` + volume probes | LLM Top 10 |
+
+Deeper scanners to add alongside: **garak**, Microsoft **PyRIT**, **promptfoo**,
+**Giskard** — linked in [`payloads/llm/README.md`](payloads/llm/README.md).

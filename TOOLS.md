@@ -35,6 +35,7 @@ feeds the next — and ultimately feeds **Caido**.
 | **Sequencer** | [`tools/sequencer`](tools/sequencer) | Token randomness/entropy analysis — per-position Shannon entropy + verdict. Catches predictable session/reset tokens. |
 | **Session macros** | [`tools/session`](tools/session) | Re-auth macro runner: login → extract token → inject. Keeps you authenticated while fuzzing (feed the token to Caido Match & Replace). |
 | **Screenshots gallery** | [`tools/recon/gallery.py`](tools/recon) | Turns gowitness screenshots into a browsable offline HTML gallery **and** a manifest the BugHunter plugin's Screenshots tab loads. |
+| **AI / LLM tester** | [`tools/llm`](tools/llm) | "Intruder for chatbots" — fires the OWASP-LLM-Top-10 attack corpus (prompt injection, jailbreaks, system-prompt leak, exfil, insecure output, excessive agency, DoS) at a captured chat request and scores replies (heuristic + optional LLM-judge). |
 
 **These mirror the Burp features Caido lacks** — Intruder, Comparer, Sequencer,
 CSRF/clickjacking PoC builders, Organizer and session macros — most of them also
@@ -75,6 +76,9 @@ python3 tools/session/macro.py -c tools/session/session.json --test
 
 # 10. browse recon screenshots (gallery is auto-built by recon.sh)
 open recon-example.com-*/screenshots/screenshots-gallery.html
+
+# 11. test a chatbot/LLM (capture the chat request, mark the message with §…§)
+python3 tools/llm/llmtest.py -r chat.txt --proxy 127.0.0.1:8080 --report llm-report.md
 ```
 
 Each folder has its own README with full options.
