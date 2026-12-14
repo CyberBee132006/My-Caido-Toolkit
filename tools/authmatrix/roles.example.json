@@ -1,0 +1,28 @@
+{
+  "_comment": "Copy to roles.json and fill in real test-account identities. roles.json is gitignored. Capture the requests AS the baseline role, then this replays each one as the others. Authorized targets + your own test accounts only.",
+  "proxy": "127.0.0.1:8080",
+  "baseline_role": "admin",
+  "roles": [
+    {
+      "name": "admin",
+      "_note": "The high-privilege / owning account the requests were captured as.",
+      "headers": { "Cookie": "session=PUT-ADMIN-SESSION-HERE" }
+    },
+    {
+      "name": "user",
+      "_note": "A normal, lower-privilege account. lower_privilege flags vertical-escalation severity.",
+      "lower_privilege": true,
+      "headers": { "Cookie": "session=PUT-NORMAL-USER-SESSION-HERE" }
+    },
+    {
+      "name": "other_user",
+      "_note": "A DIFFERENT normal account — for horizontal IDOR/BOLA (seeing admin's or user's data).",
+      "headers": { "Cookie": "session=PUT-OTHER-USER-SESSION-HERE" }
+    },
+    {
+      "name": "unauth",
+      "_note": "Anonymous — strips Cookie/Authorization to test missing authentication.",
+      "strip_auth": true
+    }
+  ]
+}
