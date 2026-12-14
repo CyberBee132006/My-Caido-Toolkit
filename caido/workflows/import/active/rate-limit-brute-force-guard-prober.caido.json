@@ -1,0 +1,91 @@
+{
+  "description": "Fires a short burst of identical requests and reports whether the server ever responds 429 / Retry-After / a lockout. No throttling on a login, OTP, password-reset or coupon endpoint = brute-force / credential-stuffing risk.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 Rate-Limit / Brute-Force Guard Prober\n * ============================================================================\n *  WHAT IT DOES\n *    Fires a short burst of identical requests and reports whether the server\n *    ever responds 429 / Retry-After / a lockout. No throttling on a login,\n *    OTP, password-reset or coupon endpoint = brute-force / credential-stuffing\n *    risk.\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click a sensitive endpoint, e.g. /login)\n *  \u26a0 Sends ~15 requests. Authorised targets only; do not hammer production.\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const N = 15;\n  let throttled = false, firstThrottleAt = -1;\n  const codes = {};\n  for (let i = 0; i < N; i++) {\n    let res; try { res = await sdk.requests.send(request.toSpec()); } catch (e) { continue; }\n    const code = res.response.getCode();\n    codes[code] = (codes[code] || 0) + 1;\n    let retryAfter = false;\n    try { const h = res.response.getHeaders() || {}; for (const k in h) if (k.toLowerCase() === \"retry-after\") retryAfter = true; } catch (e) {}\n    if (code === 429 || retryAfter) { throttled = true; if (firstThrottleAt === -1) firstThrottleAt = i + 1; break; }\n  }\n  const summary = Object.entries(codes).map(([c, n]) => `${c}\u00d7${n}`).join(\", \");\n  if (throttled) { sdk.console.log(`Rate limit: throttled after ${firstThrottleAt} requests (${summary}).`); return; }\n  sdk.console.log(`[RateLimit] no throttling across ${N} requests (${summary})`);\n  await sdk.findings.create({ title: \"No rate limiting detected\", description: `${request.getMethod()} ${request.getPath()} (${request.getHost()}) answered ${N} rapid identical requests with no 429 / Retry-After / lockout (${summary}). If this is a login, OTP, password-reset, coupon or messaging endpoint, it is open to brute force, credential stuffing, OTP bombing and abuse. Fix: per-account + per-IP rate limiting, lockouts, CAPTCHA on sensitive flows. See the auth-failures checklist.`, reporter: \"Active: Rate-Limit Prober\", request: request });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "bf61ff2d-8f0d-4dbc-a36c-399d7d1990dd",
+  "kind": "active",
+  "name": "Rate-Limit / Brute-Force Guard Prober"
+}

@@ -1,0 +1,91 @@
+{
+  "description": "Re-sends the selected request with a series of attacker-controlled Origin header values and checks whether the server REFLECTS them in Access-Control-Allow-Origin (especially with Allow-Credentials: true). This turns the passive CORS detector's \"maybe\" into a confirmed finding.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 CORS Active Test\n * ============================================================================\n *  WHAT IT DOES\n *    Re-sends the selected request with a series of attacker-controlled Origin\n *    header values and checks whether the server REFLECTS them in\n *    Access-Control-Allow-Origin (especially with Allow-Credentials: true).\n *    This turns the passive CORS detector's \"maybe\" into a confirmed finding.\n *\n *  ORIGIN TESTS (the classic trust-check bypasses)\n *    - a fully attacker-controlled origin        -> blanket reflection\n *    - \"null\"                                     -> sandboxed-iframe attack\n *    - target.com.evil.com                        -> suffix match bug\n *    - targetevil.com / evil-target.com           -> substring/prefix bug\n *\n *  HOW TO RUN\n *    Right-click request -> Run workflow -> CORS Active Test.\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"CORS Test: no request.\"); return; }\n\n  const host = request.getHost();\n  const base = host.replace(/^www\\./, \"\");\n\n  const origins = [\n    `https://evil-oob.example`,\n    `null`,\n    `https://${base}.evil-oob.example`,   // suffix trust bug\n    `https://evil${base}`,                // prefix/substring bug\n    `https://${base}.evil.com`,\n    `http://${base}`,                     // scheme downgrade check\n  ];\n\n  const respHeaderVal = (res, name) => {\n    const headers = (res.response.getHeaders && res.response.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n\n  for (const origin of origins) {\n    let res;\n    try {\n      const spec = request.toSpec();\n      spec.setHeader(\"Origin\", origin);\n      res = await sdk.requests.send(spec);\n    } catch (e) { continue; }\n\n    const acao = respHeaderVal(res, \"access-control-allow-origin\");\n    const acac = (respHeaderVal(res, \"access-control-allow-credentials\") || \"\").toLowerCase();\n    if (!acao) continue;\n\n    const reflected = acao === origin || (origin === \"null\" && acao.toLowerCase() === \"null\");\n    if (reflected) {\n      const withCreds = acac === \"true\";\n      sdk.console.log(`[CORS] reflected Origin \"${origin}\" (creds=${acac})`);\n      await sdk.findings.create({\n        title: withCreds\n          ? `CORS: arbitrary origin reflected WITH credentials \u2014 param-free account data theft`\n          : `CORS: arbitrary origin reflected (${origin})`,\n        description:\n          `${request.getMethod()} ${request.getPath()} on ${host} reflected the attacker Origin ` +\n          `\"${origin}\" in Access-Control-Allow-Origin, with Allow-Credentials: ${acac || \"(absent)\"}.\\n\\n` +\n          (withCreds\n            ? `CRITICAL: any malicious web page can read this user's authenticated responses ` +\n              `cross-origin. PoC: a page on the evil origin does fetch(target,{credentials:'include'}) ` +\n              `and reads the body.`\n            : `The server trusts arbitrary origins. Low/medium unless sensitive data is served.`) +\n          `\\n\\nFix: validate Origin against an exact allow-list; never reflect it; never pair reflection ` +\n          `with credentials.`,\n        reporter: \"Active: CORS Test\",\n        request: res.request,\n      });\n      return;\n    }\n  }\n  sdk.console.log(\"CORS Test: no arbitrary-origin reflection found.\");\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "93624cc1-6f9a-4623-8cff-8663fb9137a8",
+  "kind": "active",
+  "name": "CORS Active Test"
+}

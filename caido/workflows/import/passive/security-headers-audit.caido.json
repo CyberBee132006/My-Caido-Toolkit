@@ -1,0 +1,151 @@
+{
+  "description": "Inspects HTML responses and reports which important security-related HTTP response headers are MISSING. Missing headers are not vulnerabilities by themselves, but they weaken defence-in-depth (e.g. no CSP makes XSS easier to exploit, no HSTS allows SSL-strip, no X-Frame-Options allows clickjacking).",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Security Headers Audit\n * ============================================================================\n *  WHAT IT DOES\n *    Inspects HTML responses and reports which important security-related HTTP\n *    response headers are MISSING. Missing headers are not vulnerabilities by\n *    themselves, but they weaken defence-in-depth (e.g. no CSP makes XSS easier\n *    to exploit, no HSTS allows SSL-strip, no X-Frame-Options allows clickjacking).\n *\n *  HOW TO USE\n *    Passive workflow:  On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  NOISE CONTROL\n *    Only fires on top-level HTML documents (Content-Type: text/html) with a 2xx\n *    status, so it flags *pages* rather than every image/script/API response.\n *\n *  @param {HttpInput} input  - { request, response }\n *  @param {SDK} sdk          - Caido workflow SDK\n *  @returns {Promise<void>}\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  // ---- tiny helpers (inlined because each JS node is a standalone script) ----\n  const headerVal = (obj, name) => {\n    const headers = (obj.getHeaders && obj.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n\n  // Only audit real HTML pages to avoid flooding Findings on every asset.\n  const ctype = (headerVal(response, \"content-type\") || \"\").toLowerCase();\n  const code = response.getCode();\n  if (!ctype.includes(\"text/html\")) return;\n  if (code < 200 || code >= 400) return;\n\n  // Headers we expect a security-conscious app to send, with why they matter.\n  const expected = {\n    \"content-security-policy\": \"No CSP \u2014 XSS payloads run with no restriction.\",\n    \"strict-transport-security\": \"No HSTS \u2014 vulnerable to SSL-strip / downgrade.\",\n    \"x-content-type-options\": \"No 'nosniff' \u2014 MIME sniffing can turn uploads into XSS.\",\n    \"x-frame-options\": \"No X-Frame-Options (and maybe no CSP frame-ancestors) \u2014 clickjacking.\",\n    \"referrer-policy\": \"No Referrer-Policy \u2014 URLs/tokens may leak via Referer.\",\n    \"permissions-policy\": \"No Permissions-Policy \u2014 powerful browser features left open.\",\n  };\n\n  const missing = [];\n  for (const h in expected) if (headerVal(response, h) === undefined) missing.push(h);\n\n  // X-Frame-Options is satisfied by CSP 'frame-ancestors' \u2014 don't double-report.\n  const csp = (headerVal(response, \"content-security-policy\") || \"\").toLowerCase();\n  if (csp.includes(\"frame-ancestors\")) {\n    const i = missing.indexOf(\"x-frame-options\");\n    if (i !== -1) missing.splice(i, 1);\n  }\n\n  if (missing.length === 0) return; // all good, nothing to report\n\n  const details = missing.map((h) => `  - ${h}: ${expected[h]}`).join(\"\\n\");\n  sdk.console.log(`[Security Headers] ${request.getMethod()} ${request.getPath()} missing: ${missing.join(\", \")}`);\n\n  await sdk.findings.create({\n    title: `Missing security headers (${missing.length})`,\n    description:\n      `The response for ${request.getMethod()} ${request.getPath()} on ${request.getHost()} ` +\n      `is missing ${missing.length} recommended security header(s):\\n${details}\\n\\n` +\n      `Fix: configure these at the web server / framework / CDN layer. See the ` +\n      `\"Security Misconfiguration\" explainer for exact header values.`,\n    reporter: \"Passive: Security Headers Audit\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "cd0d7bf4-fa35-4247-a5dd-a88ed2755014",
+  "kind": "passive",
+  "name": "Security Headers Audit"
+}

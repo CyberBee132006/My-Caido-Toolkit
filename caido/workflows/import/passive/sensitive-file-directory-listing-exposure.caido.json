@@ -1,0 +1,151 @@
+{
+  "description": "Detects responses that look like exposed sensitive files or directory listings as you browse/crawl: .git/config, .env files, backups, source, and auto-indexed directories. These leak source, credentials and structure.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Sensitive File / Directory Listing Exposure\n * ============================================================================\n *  WHAT IT DOES\n *    Detects responses that look like exposed sensitive files or directory\n *    listings as you browse/crawl: .git/config, .env files, backups, source,\n *    and auto-indexed directories. These leak source, credentials and structure.\n *\n *    This fires on NATURAL traffic (e.g. when your crawler or content-discovery\n *    tool proxies through Caido and hits such a path).\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n\n  const code = response.getCode();\n  if (code < 200 || code >= 300) return; // only successful retrievals matter\n\n  const path = (request.getPath() || \"\").toLowerCase();\n  const body = bodyToString(response.getBody());\n\n  const findings = [];\n\n  // Path-based signals (the URL itself is sensitive).\n  const sensitivePaths = [\n    [/\\/\\.git\\/(config|head|index)/, \"Exposed .git repository metadata (source may be dumpable)\"],\n    [/\\/\\.env\\b/, \"Exposed .env file (often contains credentials)\"],\n    [/\\/\\.(svn|hg|bzr)\\//, \"Exposed VCS metadata directory\"],\n    [/\\/(config|configuration|settings)\\.(php|yml|yaml|json|xml|ini)\\.?(bak|old|save|swp|~)?$/, \"Exposed config file\"],\n    [/\\.(bak|old|save|swp|orig|tmp|~|zip|tar\\.gz|tgz|sql|sql\\.gz|dump)$/, \"Exposed backup/dump file\"],\n    [/\\/(wp-config\\.php|web\\.config|\\.htpasswd|\\.aws\\/credentials|id_rsa)$/, \"Exposed secret file\"],\n    [/\\/(phpinfo\\.php|info\\.php|server-status|server-info)$/, \"Exposed server info endpoint\"],\n  ];\n  for (const [re, label] of sensitivePaths) if (re.test(path)) findings.push(label);\n\n  // Content-based signals.\n  if (/\\[core\\]|repositoryformatversion\\s*=/.test(body)) findings.push(\"Body looks like a Git config file\");\n  if (/<title>Index of \\/|Directory listing for /i.test(body)) findings.push(\"Directory listing / auto-index enabled\");\n  if (/^\\s*[A-Z0-9_]+\\s*=\\s*.+$/m.test(body) && /\\/\\.env\\b/.test(path)) findings.push(\".env-style KEY=VALUE pairs served\");\n\n  if (!findings.length) return;\n  const unique = [...new Set(findings)];\n  sdk.console.log(`[Sensitive File] ${path} -> ${unique.join(\"; \")}`);\n\n  await sdk.findings.create({\n    title: `Sensitive file / listing exposed (${unique.length})`,\n    description:\n      `${request.getMethod()} ${request.getPath()} on ${request.getHost()} returned ${code} and matched:\\n` +\n      `  - ${unique.join(\"\\n  - \")}\\n\\n` +\n      `Fix: block dotfiles/backups at the web server, disable directory auto-indexing, and keep ` +\n      `VCS/backup artifacts out of the web root.`,\n    reporter: \"Passive: Sensitive File Exposure\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "fd837fdd-4b98-46ea-a113-7e7ea8143721",
+  "kind": "passive",
+  "name": "Sensitive File / Directory Listing Exposure"
+}

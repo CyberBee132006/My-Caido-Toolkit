@@ -1,0 +1,151 @@
+{
+  "description": "Flags responses that look sensitive (auth'd, contain tokens/PII, or are JSON API data) but are missing Cache-Control: no-store / private. These can be stored by shared caches/CDNs and served to the wrong user, or sit in the browser/back button on shared machines.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Cacheable Sensitive Response Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Flags responses that look sensitive (auth'd, contain tokens/PII, or are\n *    JSON API data) but are missing Cache-Control: no-store / private. These can\n *    be stored by shared caches/CDNs and served to the wrong user, or sit in the\n *    browser/back button on shared machines.\n *\n *  HOW TO RUN  (PASSIVE)\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  if (response.getCode() < 200 || response.getCode() >= 300) return;\n  const headerVal = (o, n) => { const h = (o.getHeaders && o.getHeaders()) || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  const cc = (headerVal(response, \"cache-control\") || \"\").toLowerCase();\n  const sensitive = !!headerVal(request, \"authorization\") || !!headerVal(request, \"cookie\") || (headerVal(response, \"content-type\") || \"\").includes(\"application/json\");\n  if (!sensitive) return;\n  if (cc.includes(\"no-store\") || cc.includes(\"private\")) return; // correctly protected\n  // skip obviously static assets\n  if (/\\.(css|js|png|jpg|jpeg|gif|svg|ico|woff2?|map)(\\?|$)/i.test(request.getPath() || \"\")) return;\n\n  sdk.console.log(`[Cacheable] sensitive response not no-store: ${request.getPath()}`);\n  await sdk.findings.create({\n    title: \"Sensitive response is cacheable (no no-store/private)\",\n    description: `${request.getMethod()} ${request.getPath()} (${request.getHost()}) looks sensitive (authenticated or JSON data) but Cache-Control is \"${cc || \"(absent)\"}\" \u2014 not no-store/private.\\n\\nShared caches/CDNs may store and mis-serve it; browsers keep it for the back button. Fix: Cache-Control: no-store on all sensitive/authenticated responses. (CWE-525)`,\n    reporter: \"Passive: Cacheable Sensitive Response\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "052b5269-0a29-4e81-81cc-c614b55124fa",
+  "kind": "passive",
+  "name": "Cacheable Sensitive Response Detector"
+}

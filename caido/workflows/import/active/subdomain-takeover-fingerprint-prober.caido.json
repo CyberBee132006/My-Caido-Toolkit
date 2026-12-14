@@ -1,0 +1,91 @@
+{
+  "description": "Fetches the host and matches the response against known \"dangling service\" fingerprints (S3 NoSuchBucket, GitHub Pages 404, Heroku no-such-app, Fastly, Shopify, Surge, Netlify, etc.). A match on a CNAME'd subdomain = likely takeover. Covers OWASP Subdomain Takeover Prevention.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 Subdomain Takeover Fingerprint Prober\n * ============================================================================\n *  WHAT IT DOES\n *    Fetches the host and matches the response against known \"dangling service\"\n *    fingerprints (S3 NoSuchBucket, GitHub Pages 404, Heroku no-such-app,\n *    Fastly, Shopify, Surge, Netlify, etc.). A match on a CNAME'd subdomain =\n *    likely takeover. Covers OWASP Subdomain Takeover Prevention.\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click a request to the subdomain under test)\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const bodyStr = (b) => { try { if (b && b.toText) return b.toText(); if (b && b.toRaw) return sdk.asString(b.toRaw()); return b ? sdk.asString(b) : \"\"; } catch (e) { return \"\"; } };\n  let res; try { res = await sdk.requests.send(request.toSpec()); } catch (e) { sdk.console.log(\"Takeover: send failed\"); return; }\n  const body = bodyStr(res.response.getBody());\n  const fps = [\n    [\"Amazon S3\", /NoSuchBucket|The specified bucket does not exist/i],\n    [\"GitHub Pages\", /There isn't a GitHub Pages site here|For root URLs \\(like http:\\/\\/example\\.com\\/\\) you must provide an index/i],\n    [\"Heroku\", /No such app|herokucdn\\.com\\/error-pages\\/no-such-app/i],\n    [\"Fastly\", /Fastly error: unknown domain/i],\n    [\"Shopify\", /Sorry, this shop is currently unavailable/i],\n    [\"Surge.sh\", /project not found/i],\n    [\"Bitbucket\", /Repository not found/i],\n    [\"Netlify\", /Not Found - Request ID|no such site/i],\n    [\"Pantheon\", /The gods are wise, but do not know of the site which you seek/i],\n    [\"Tumblr\", /Whatever you were looking for doesn't currently exist at this address/i],\n    [\"Wordpress\", /Do you want to register .*\\.wordpress\\.com/i],\n    [\"Zendesk\", /Help Center Closed/i],\n    [\"Azure\", /404 Web Site not found/i],\n  ];\n  const match = fps.find(([, re]) => re.test(body));\n  if (!match) { sdk.console.log(\"Takeover: no dangling-service fingerprint matched.\"); return; }\n  sdk.console.log(`[Takeover] ${request.getHost()} matches ${match[0]} fingerprint`);\n  await sdk.findings.create({ title: `Possible subdomain takeover \u2014 ${match[0]}`, description: `${request.getHost()} returned the \"${match[0]}\" unclaimed-resource fingerprint. If this host has a dangling CNAME to that service, an attacker can claim it and serve content on your domain (cookies, OAuth, phishing). VERIFY the DNS CNAME points to an unregistered ${match[0]} resource, then report. Fix: remove dangling DNS records / reclaim the resource. See the Subdomain-Takeover explainer.`, reporter: \"Active: Subdomain Takeover\", request: res.request });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "b8990df3-f010-480c-ab9c-00703bc6153e",
+  "kind": "active",
+  "name": "Subdomain Takeover Fingerprint Prober"
+}

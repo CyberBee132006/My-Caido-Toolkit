@@ -1,0 +1,91 @@
+{
+  "description": "Re-sends the request with a poisoned Host (and X-Forwarded-Host) header and checks whether the attacker host is reflected in the response body or in a redirect Location. Host-header injection enables password-reset poisoning, cache poisoning and routing-based SSRF.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 Host Header Injection\n * ============================================================================\n *  WHAT IT DOES\n *    Re-sends the request with a poisoned Host (and X-Forwarded-Host) header and\n *    checks whether the attacker host is reflected in the response body or in a\n *    redirect Location. Host-header injection enables password-reset poisoning,\n *    cache poisoning and routing-based SSRF.\n *\n *  HOW TO RUN\n *    Right-click request -> Run workflow -> Host Header Injection.\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"Host Header: no request.\"); return; }\n\n  const EVIL = \"evil-oob.example\";\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n  const respHeaderVal = (res, name) => {\n    const headers = (res.response.getHeaders && res.response.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n\n  // Each attempt: a description + a function that mutates the spec.\n  const attempts = [\n    [\"Host: evil\", (s) => s.setHeader(\"Host\", EVIL)],\n    [\"X-Forwarded-Host: evil\", (s) => s.setHeader(\"X-Forwarded-Host\", EVIL)],\n    [\"X-Host: evil\", (s) => s.setHeader(\"X-Host\", EVIL)],\n    [\"X-Forwarded-Server: evil\", (s) => s.setHeader(\"X-Forwarded-Server\", EVIL)],\n    [\"Host duplicate\", (s) => { s.setHeader(\"Host\", request.getHost()); s.setHeader(\"X-Forwarded-Host\", EVIL); }],\n  ];\n\n  for (const [how, mutate] of attempts) {\n    let res;\n    try {\n      const spec = request.toSpec();\n      mutate(spec);\n      res = await sdk.requests.send(spec);\n    } catch (e) { continue; }\n\n    const loc = respHeaderVal(res, \"location\") || \"\";\n    const body = bodyToString(res.response.getBody());\n    const inLoc = loc.indexOf(EVIL) !== -1;\n    const inBody = body.indexOf(EVIL) !== -1;\n    if (inLoc || inBody) {\n      sdk.console.log(`[HostHeader] ${how} reflected in ${inLoc ? \"Location\" : \"body\"}`);\n      await sdk.findings.create({\n        title: `Host header injection \u2014 ${how}`,\n        description:\n          `${request.getMethod()} ${request.getPath()} on ${request.getHost()} reflected the poisoned ` +\n          `host \"${EVIL}\" in the ${inLoc ? `Location header (${loc})` : \"response body\"} using ${how}.\\n\\n` +\n          `Escalation: password-reset link poisoning (links point to attacker host), web-cache ` +\n          `poisoning, and SSRF via routing. Fix: validate Host against an allow-list; build absolute ` +\n          `URLs from a server-side configured domain, not the request Host.`,\n        reporter: \"Active: Host Header Injection\",\n        request: res.request,\n      });\n      return;\n    }\n  }\n  sdk.console.log(\"Host Header: no reflection of injected host.\");\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "a23f46b4-5829-4b5a-916c-0095cd55d24f",
+  "kind": "active",
+  "name": "Host Header Injection"
+}

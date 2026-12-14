@@ -1,0 +1,151 @@
+{
+  "description": "Flags requests that carry a classic \"redirect\" parameter (url, next, returnTo, dest, continue, ...) AND whose response is a 3xx redirect whose Location is influenced by that parameter. Open redirects enable phishing, OAuth token theft, and SSRF/filter-bypass chains.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Open Redirect Parameter Sniffer\n * ============================================================================\n *  WHAT IT DOES\n *    Flags requests that carry a classic \"redirect\" parameter (url, next,\n *    returnTo, dest, continue, ...) AND whose response is a 3xx redirect whose\n *    Location is influenced by that parameter. Open redirects enable phishing,\n *    OAuth token theft, and SSRF/filter-bypass chains.\n *\n *  SAFE\n *    Observation only \u2014 it does not inject payloads. Use the Active \"Open\n *    Redirect Prober\" to confirm exploitability with evil hosts.\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  const respHeaderVal = (name) => {\n    const headers = (response.getHeaders && response.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n\n  const REDIR_PARAMS = /\\b(url|uri|next|redirect|redirect_uri|redirect_url|return|returnto|return_to|returnurl|dest|destination|continue|forward|go|goto|out|view|to|link|target|r|u)\\b/i;\n\n  const query = request.getQuery() || \"\";\n  if (!query) return;\n\n  // Pull param names + values.\n  const pairs = query.split(\"&\").filter(Boolean).map((p) => {\n    const eq = p.indexOf(\"=\");\n    const name = eq === -1 ? p : p.slice(0, eq);\n    let value = eq === -1 ? \"\" : p.slice(eq + 1);\n    try { value = decodeURIComponent(value.replace(/\\+/g, \" \")); } catch (e) {}\n    return { name, value };\n  });\n\n  const redirParams = pairs.filter((p) => REDIR_PARAMS.test(p.name) && p.value);\n  if (!redirParams.length) return;\n\n  const code = response.getCode();\n  const location = respHeaderVal(\"location\");\n\n  // Strongest signal: a redirect whose Location contains our param value.\n  let confirmedInfluence = false;\n  if (location) {\n    for (const p of redirParams) {\n      if (p.value && location.indexOf(p.value) !== -1) { confirmedInfluence = true; break; }\n    }\n  }\n\n  const isRedirect = code >= 300 && code < 400;\n  if (!isRedirect && !confirmedInfluence) {\n    // Only a parameter name match \u2014 low confidence; log but don't spam Findings.\n    sdk.console.log(`[OpenRedirect?] ${request.getPath()} has redirect-like param(s): ${redirParams.map(p=>p.name).join(\", \")}`);\n    return;\n  }\n\n  await sdk.findings.create({\n    title: confirmedInfluence\n      ? \"Open redirect \u2014 parameter controls Location header\"\n      : \"Redirect parameter on a redirecting endpoint\",\n    description:\n      `${request.getMethod()} ${request.getPath()} on ${request.getHost()}\\n` +\n      `  Redirect-like param(s): ${redirParams.map((p) => `${p.name}=${p.value}`).join(\", \")}\\n` +\n      `  Response: ${code}${location ? `  Location: ${location}` : \"\"}\\n\\n` +\n      (confirmedInfluence\n        ? `The Location header reflects a user-supplied value. Confirm with payloads/open-redirect/ ` +\n          `(e.g. //evil.com, https://evil.com, /\\\\evil.com) via the Active \"Open Redirect Prober\".`\n        : `The endpoint redirects and takes a redirect-style parameter \u2014 test it for open redirect.`) +\n      `\\nFix: allow-list redirect targets or use relative paths only; never trust user-supplied URLs.`,\n    reporter: \"Passive: Open Redirect Sniffer\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "746842d5-9933-4bb2-90cf-408537b1546e",
+  "kind": "passive",
+  "name": "Open Redirect Parameter Sniffer"
+}

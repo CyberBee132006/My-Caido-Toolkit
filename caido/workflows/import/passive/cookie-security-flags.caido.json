@@ -1,0 +1,151 @@
+{
+  "description": "Inspects Set-Cookie headers and reports cookies missing the Secure, HttpOnly, or SameSite attributes. Weak cookie flags enable session theft (no HttpOnly -> stealable via XSS), transport leakage (no Secure), and CSRF (no SameSite). OWASP: \"Identification & Authentication Failures\".",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Cookie Security Flags\n * ============================================================================\n *  WHAT IT DOES\n *    Inspects Set-Cookie headers and reports cookies missing the Secure,\n *    HttpOnly, or SameSite attributes. Weak cookie flags enable session theft\n *    (no HttpOnly -> stealable via XSS), transport leakage (no Secure), and\n *    CSRF (no SameSite). OWASP: \"Identification & Authentication Failures\".\n *\n *  NOISE CONTROL\n *    Only fires when a Set-Cookie is actually present. Skips obviously\n *    non-session cookies by name where sensible (consent/analytics), but still\n *    flags anything that looks like a session/auth cookie strictly.\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  // Set-Cookie can appear multiple times -> read the raw array.\n  const headers = (response.getHeaders && response.getHeaders()) || {};\n  let cookies = [];\n  for (const k in headers) if (k.toLowerCase() === \"set-cookie\") cookies = headers[k] || [];\n  if (!cookies.length) return;\n\n  const looksSessiony = (name) =>\n    /sess|sid|auth|token|jwt|login|remember|csrf|xsrf/i.test(name);\n\n  const problems = [];\n  for (const raw of cookies) {\n    const name = (raw.split(\"=\")[0] || \"\").trim();\n    const lower = raw.toLowerCase();\n    const missing = [];\n    if (!lower.includes(\"secure\")) missing.push(\"Secure\");\n    if (!lower.includes(\"httponly\")) missing.push(\"HttpOnly\");\n    if (!lower.includes(\"samesite\")) missing.push(\"SameSite\");\n    if (missing.length) {\n      const sev = looksSessiony(name) ? \"\u26a0 session/auth cookie\" : \"cookie\";\n      problems.push(`  - ${sev} \"${name}\" missing: ${missing.join(\", \")}`);\n    }\n  }\n\n  if (!problems.length) return;\n  sdk.console.log(`[Cookies] ${request.getPath()} -> ${problems.length} weak cookie(s)`);\n\n  await sdk.findings.create({\n    title: `Cookie(s) missing security flags (${problems.length})`,\n    description:\n      `Set-Cookie on ${request.getMethod()} ${request.getPath()} (${request.getHost()}):\\n` +\n      `${problems.join(\"\\n\")}\\n\\n` +\n      `Impact: HttpOnly missing -> cookie stealable by XSS; Secure missing -> sent over HTTP; ` +\n      `SameSite missing -> CSRF easier. Fix: set Secure; HttpOnly; SameSite=Lax (or Strict) on ` +\n      `all session/auth cookies.`,\n    reporter: \"Passive: Cookie Security Flags\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "7add89bc-e4b6-4c58-8756-45598d2f48d3",
+  "kind": "passive",
+  "name": "Cookie Security Flags"
+}

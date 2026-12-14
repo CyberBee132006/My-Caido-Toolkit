@@ -1,0 +1,91 @@
+{
+  "description": "Sends unkeyed headers (X-Forwarded-Host, X-Forwarded-Scheme, X-Forwarded-For, X-Host) carrying a canary host and checks whether the canary is reflected into the response body/headers (links, redirects). If a cache stores that response, every later visitor gets the poisoned value.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 Web Cache Poisoning Prober\n * ============================================================================\n *  WHAT IT DOES\n *    Sends unkeyed headers (X-Forwarded-Host, X-Forwarded-Scheme,\n *    X-Forwarded-For, X-Host) carrying a canary host and checks whether the\n *    canary is reflected into the response body/headers (links, redirects). If a\n *    cache stores that response, every later visitor gets the poisoned value.\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click a cacheable request, e.g. a page/asset)\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const rid = Math.random().toString(36).slice(2, 8);\n  const canary = `evil-${rid}.example.com`;\n  const bodyStr = (b) => { try { if (b && b.toText) return b.toText(); if (b && b.toRaw) return sdk.asString(b.toRaw()); return b ? sdk.asString(b) : \"\"; } catch (e) { return \"\"; } };\n  const headers = [\"X-Forwarded-Host\", \"X-Forwarded-Scheme\", \"X-Forwarded-For\", \"X-Host\", \"X-Forwarded-Server\", \"X-Original-Host\"];\n  let hit = false;\n  for (const h of headers) {\n    const spec = request.toSpec();\n    try { spec.setHeader(h, canary); } catch (e) { continue; }\n    let res; try { res = await sdk.requests.send(spec); } catch (e) { continue; }\n    const body = bodyStr(res.response.getBody());\n    let inHdr = false;\n    try { const rh = res.response.getHeaders() || {}; for (const k in rh) if ((rh[k] || []).join(\",\").indexOf(canary) !== -1) inHdr = true; } catch (e) {}\n    if ((body && body.indexOf(canary) !== -1) || inHdr) {\n      hit = true;\n      // Note cache hints if present.\n      let cacheHint = \"\";\n      try { const rh = res.response.getHeaders() || {}; for (const k in rh) if (/^(x-cache|age|cf-cache-status)$/i.test(k)) cacheHint += ` ${k}:${(rh[k]||[]).join(\",\")}`; } catch (e) {}\n      sdk.console.log(`[Cache] \"${h}\" reflected canary${cacheHint ? \" (\"+cacheHint.trim()+\")\" : \"\"}`);\n      await sdk.findings.create({ title: `Web cache poisoning candidate \u2014 \"${h}\"`, description: `The unkeyed header \"${h}\" is reflected into the response for ${request.getPath()} (${request.getHost()}) as \"${canary}\"${cacheHint ? \" ; cache headers:\" + cacheHint : \"\"}. If this response is cached, the poisoned host/link is served to other users (redirect hijack, XSS, link rewrite). Confirm it is cacheable and the cache key excludes this header. Fix: include the header in the cache key or stop trusting it. See the cache-poisoning explainer.`, reporter: \"Active: Cache Poisoning\", request: res.request });\n      break;\n    }\n  }\n  if (!hit) sdk.console.log(\"Cache poisoning: no unkeyed header reflected.\");\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "c2be5683-0e06-4b49-91e8-2e79e82dd14b",
+  "kind": "active",
+  "name": "Web Cache Poisoning Prober"
+}

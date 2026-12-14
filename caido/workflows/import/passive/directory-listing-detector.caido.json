@@ -1,0 +1,151 @@
+{
+  "description": "Flags auto-generated directory index pages (\"Index of /\", Apache/nginx listing markup) that expose files not meant to be browsable.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Directory Listing Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Flags auto-generated directory index pages (\"Index of /\", Apache/nginx\n *    listing markup) that expose files not meant to be browsable.\n *\n *  HOW TO RUN  (PASSIVE)\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  if (response.getCode() !== 200) return;\n  const bodyStr = (o) => { try { const b = o.getBody && o.getBody(); if (!b) return \"\"; if (b.toText) return b.toText(); if (b.toRaw) return sdk.asString(b.toRaw()); return sdk.asString(b); } catch (e) { return \"\"; } };\n  const body = bodyStr(response);\n  if (!(/<title>\\s*Index of \\//i.test(body) || /<h1>\\s*Index of \\//i.test(body) || (/Directory listing for /i.test(body) && /<ul>/i.test(body)))) return;\n  sdk.console.log(`[Dir Listing] ${request.getPath()}`);\n  await sdk.findings.create({\n    title: \"Directory listing enabled\",\n    description: `${request.getPath()} (${request.getHost()}) returns an auto-generated directory index, exposing files that may not be meant for browsing (backups, configs, source).\\n\\nFix: disable autoindex (Apache Options -Indexes / nginx autoindex off). Then review what was exposed. (CWE-548)`,\n    reporter: \"Passive: Directory Listing Detector\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "9ec35f67-fad6-4acd-a76c-61722ff6e1d7",
+  "kind": "passive",
+  "name": "Directory Listing Detector"
+}

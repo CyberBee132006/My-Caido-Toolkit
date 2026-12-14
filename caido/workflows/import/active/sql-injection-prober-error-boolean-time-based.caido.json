@@ -1,0 +1,91 @@
+{
+  "description": "For each query parameter of the selected request, runs three detection techniques \u2014 the same ones a human/sqlmap uses: 1. ERROR-BASED  : inject ' and \" and see if a DB error appears. 2. BOOLEAN-BASED: compare a TRUE condition vs a FALSE condition response",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 SQL Injection Prober (error + boolean + time based)\n * ============================================================================\n *  WHAT IT DOES\n *    For each query parameter of the selected request, runs three detection\n *    techniques \u2014 the same ones a human/sqlmap uses:\n *      1. ERROR-BASED  : inject ' and \" and see if a DB error appears.\n *      2. BOOLEAN-BASED: compare a TRUE condition vs a FALSE condition response\n *                        length; a consistent difference => injectable.\n *      3. TIME-BASED   : inject a SLEEP/WAITFOR and measure the delay (works even\n *                        when there is no visible output \u2014 \"blind\" SQLi).\n *\n *  HOW TO RUN\n *    Right-click request -> Run workflow -> SQLi Prober.\n *    Build: Active Start -> Javascript(this) -> Active End.\n *\n *  \u26a0 Time-based payloads deliberately make the DB sleep ~5s. Authorised targets\n *     only; avoid on fragile production systems.\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"SQLi Prober: no request.\"); return; }\n\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n\n  const SQL_ERRORS = /SQL syntax.*MySQL|valid MySQL result|PostgreSQL.*ERROR|Microsoft SQL Server|Unclosed quotation mark|ORA-\\d{5}|SQLite\\/JDBCDriver|sqlite3\\.OperationalError|com\\.mysql\\.jdbc|PSQLException|quoted string not properly terminated/i;\n\n  const sendWithParam = async (paramName, payload, baseValue) => {\n    const spec = request.toSpec();\n    const query = request.getQuery() || \"\";\n    const parts = query.split(\"&\").filter(Boolean);\n    let replaced = false;\n    const rebuilt = parts.map((p) => {\n      const eq = p.indexOf(\"=\");\n      const name = eq === -1 ? p : p.slice(0, eq);\n      const val = eq === -1 ? \"\" : p.slice(eq + 1);\n      if (name === paramName) {\n        replaced = true;\n        const base = baseValue !== undefined ? baseValue : val;\n        return name + \"=\" + encodeURIComponent(base + payload);\n      }\n      return p;\n    });\n    if (!replaced) rebuilt.push(paramName + \"=\" + encodeURIComponent(payload));\n    const newQuery = rebuilt.join(\"&\");\n    try { spec.setQuery(newQuery); }\n    catch (e) { try { spec.setPath(request.getPath() + \"?\" + newQuery); } catch (e2) {} }\n    const t0 = Date.now();\n    const res = await sdk.requests.send(spec);\n    const ms = Date.now() - t0;\n    return { res, ms };\n  };\n\n  const query = request.getQuery() || \"\";\n  const params = query.split(\"&\").filter(Boolean).map((p) => {\n    const eq = p.indexOf(\"=\");\n    return { name: eq === -1 ? p : p.slice(0, eq), value: eq === -1 ? \"\" : decodeURIComponent(p.slice(eq + 1)) };\n  });\n  if (!params.length) { sdk.console.log(\"SQLi Prober: no query params.\"); return; }\n\n  for (const { name, value } of params) {\n    // ---------- 1) ERROR-BASED ----------\n    for (const q of [`'`, `\"`, `')`, `';`]) {\n      try {\n        const { res } = await sendWithParam(name, q, value);\n        const body = bodyToString(res.response.getBody());\n        if (SQL_ERRORS.test(body)) {\n          sdk.console.log(`[SQLi/error] param \"${name}\" -> DB error on ${q}`);\n          await sdk.findings.create({\n            title: `SQL injection (error-based) \u2014 param \"${name}\"`,\n            description:\n              `Injecting ${JSON.stringify(q)} into \"${name}\" on ${request.getPath()} produced a database error. ` +\n              `Confirm/exploit with sqlmap or payloads/sqli/. Fix: parameterised queries (prepared statements).`,\n            reporter: \"Active: SQLi Prober (error)\",\n            request: res.request,\n          });\n          break;\n        }\n      } catch (e) {}\n    }\n\n    // ---------- 2) BOOLEAN-BASED ----------\n    try {\n      const t = await sendWithParam(name, `' AND '1'='1`, value);\n      const f = await sendWithParam(name, `' AND '1'='2`, value);\n      const lenT = bodyToString(t.res.response.getBody()).length;\n      const lenF = bodyToString(f.res.response.getBody()).length;\n      const codeT = t.res.response.getCode();\n      const codeF = f.res.response.getCode();\n      // A meaningful, consistent difference between TRUE and FALSE => injectable.\n      if (lenT > 0 && Math.abs(lenT - lenF) > Math.max(30, lenT * 0.05) || codeT !== codeF) {\n        sdk.console.log(`[SQLi/bool] param \"${name}\" TRUE len=${lenT}(${codeT}) FALSE len=${lenF}(${codeF})`);\n        await sdk.findings.create({\n          title: `SQL injection (boolean-based) \u2014 param \"${name}\"`,\n          description:\n            `Param \"${name}\" on ${request.getPath()}: a TRUE condition (' AND '1'='1) and FALSE ` +\n            `condition (' AND '1'='2) produced different responses (len ${lenT} vs ${lenF}, ` +\n            `code ${codeT} vs ${codeF}). Confirm manually to rule out caching/randomness. ` +\n            `Fix: prepared statements.`,\n          reporter: \"Active: SQLi Prober (boolean)\",\n          request: t.res.request,\n        });\n      }\n    } catch (e) {}\n\n    // ---------- 3) TIME-BASED (blind) ----------\n    const timePayloads = [\n      `' OR SLEEP(5)-- -`,            // MySQL\n      `'; WAITFOR DELAY '0:0:5'-- -`, // MSSQL\n      `' || pg_sleep(5)-- -`,         // PostgreSQL\n      `\" OR SLEEP(5)-- -`,\n    ];\n    for (const p of timePayloads) {\n      try {\n        const { ms } = await sendWithParam(name, p, value);\n        if (ms >= 4500) {\n          sdk.console.log(`[SQLi/time] param \"${name}\" delayed ${ms}ms on ${p}`);\n          await sdk.findings.create({\n            title: `SQL injection (time-based blind) \u2014 param \"${name}\"`,\n            description:\n              `Param \"${name}\" on ${request.getPath()} delayed the response by ${ms}ms when injected ` +\n              `with ${JSON.stringify(p)} (expected ~5000ms sleep). Strong blind-SQLi signal. ` +\n              `Confirm with a second timing and sqlmap. Fix: prepared statements + least-privilege DB user.`,\n            reporter: \"Active: SQLi Prober (time)\",\n            request: request,\n          });\n          break;\n        }\n      } catch (e) {}\n    }\n  }\n  sdk.console.log(\"SQLi Prober: done.\");\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "840a910c-64f7-4cfa-b1d3-b24c28cd80fe",
+  "kind": "active",
+  "name": "SQL Injection Prober (error + boolean + time based)"
+}

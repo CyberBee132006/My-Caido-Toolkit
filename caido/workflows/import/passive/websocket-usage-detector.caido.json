@@ -1,0 +1,151 @@
+{
+  "description": "Flags WebSocket upgrades (Upgrade: websocket / 101 Switching Protocols) and ws:// or wss:// endpoints referenced in page bodies, so you can test them for Cross-Site WebSocket Hijacking (CSWSH), missing Origin checks, and message injection. Covers OWASP WebSocket Security.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 WebSocket Usage Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Flags WebSocket upgrades (Upgrade: websocket / 101 Switching Protocols) and\n *    ws:// or wss:// endpoints referenced in page bodies, so you can test them\n *    for Cross-Site WebSocket Hijacking (CSWSH), missing Origin checks, and\n *    message injection. Covers OWASP WebSocket Security.\n *\n *  HOW TO RUN  (PASSIVE)\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  const headerVal = (o, n) => { const h = (o.getHeaders && o.getHeaders()) || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  const bodyStr = (o) => { try { const b = o.getBody && o.getBody(); if (!b) return \"\"; if (b.toText) return b.toText(); if (b.toRaw) return sdk.asString(b.toRaw()); return sdk.asString(b); } catch (e) { return \"\"; } };\n  const isUpgrade = (headerVal(response, \"upgrade\") || \"\").toLowerCase().includes(\"websocket\") || response.getCode() === 101 || (headerVal(request, \"upgrade\") || \"\").toLowerCase().includes(\"websocket\");\n  let refs = new Set();\n  const body = bodyStr(response);\n  let m; const re = /\\b(wss?:\\/\\/[^\\s\"'<>]+)/gi;\n  while ((m = re.exec(body)) !== null && refs.size < 8) refs.add(m[1]);\n  if (!isUpgrade && !refs.size) return;\n  const detail = isUpgrade ? \"WebSocket handshake (Upgrade: websocket)\" : `WebSocket endpoint(s) referenced: ${[...refs].join(\", \")}`;\n  sdk.console.log(`[WebSocket] ${request.getPath()}: ${detail}`);\n  await sdk.findings.create({ title: \"WebSocket usage \u2014 test for CSWSH\", description: `${request.getPath()} (${request.getHost()}) involves ${detail}.\\n\\nTest: Cross-Site WebSocket Hijacking (does the handshake rely only on cookies with no Origin check / CSRF token?), message injection / XSS via WS data, and authorization on each message. Fix: validate Origin, use per-session tokens, authorize every message. See the WebSocket-Security explainer.`, reporter: \"Passive: WebSocket Usage\", request: request });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "77f1e0d4-1805-4e85-a830-8acd7b7ada9b",
+  "kind": "passive",
+  "name": "WebSocket Usage Detector"
+}

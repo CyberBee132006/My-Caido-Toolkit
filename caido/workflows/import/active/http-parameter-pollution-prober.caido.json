@@ -1,0 +1,91 @@
+{
+  "description": "Sends the same parameter twice with different values (?id=1&id=2) and compares to the single-value baseline. Different back-ends pick first/last/ concatenate \u2014 a mismatch can bypass WAFs, auth checks, or business logic.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 HTTP Parameter Pollution Prober\n * ============================================================================\n *  WHAT IT DOES\n *    Sends the same parameter twice with different values (?id=1&id=2) and\n *    compares to the single-value baseline. Different back-ends pick first/last/\n *    concatenate \u2014 a mismatch can bypass WAFs, auth checks, or business logic.\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click a request)\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const bodyStr = (b) => { try { if (b && b.toText) return b.toText(); if (b && b.toRaw) return sdk.asString(b.toRaw()); return b ? sdk.asString(b) : \"\"; } catch (e) { return \"\"; } };\n  const query = request.getQuery() || \"\";\n  const params = query.split(\"&\").filter(Boolean);\n  if (!params.length) { sdk.console.log(\"HPP: no query params.\"); return; }\n  let base; try { base = await sdk.requests.send(request.toSpec()); } catch (e) { sdk.console.log(\"HPP: baseline failed\"); return; }\n  const baseLen = bodyStr(base.response.getBody()).length;\n  const baseCode = base.response.getCode();\n  let hit = false;\n  for (const p of params) {\n    const name = p.split(\"=\")[0];\n    const spec = request.toSpec();\n    try { spec.setQuery(query + \"&\" + name + \"=\" + Math.random().toString(36).slice(2, 7)); } catch (e) { continue; }\n    let res; try { res = await sdk.requests.send(spec); } catch (e) { continue; }\n    const len = bodyStr(res.response.getBody()).length;\n    const code = res.response.getCode();\n    if (code !== baseCode || Math.abs(len - baseLen) > Math.max(40, baseLen * 0.2)) {\n      hit = true;\n      sdk.console.log(`[HPP] duplicating \"${name}\" changed response (code ${baseCode}->${code}, len ${baseLen}->${len})`);\n      await sdk.findings.create({ title: `HTTP Parameter Pollution effect \u2014 \"${name}\"`, description: `Duplicating \"${name}\" on ${request.getPath()} (${request.getHost()}) changed the response (status ${baseCode}->${code}, len ${baseLen}->${len}), so the back-end treats duplicates specially. Test for WAF bypass, auth/logic bypass, and inconsistent parsing between proxy and app. Fix: canonicalize/validate duplicate params.`, reporter: \"Active: Parameter Pollution\", request: res.request });\n      break;\n    }\n  }\n  if (!hit) sdk.console.log(\"HPP: duplicating params caused no notable change.\");\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "cbc7a3d7-0adb-437c-8bfb-bcb8a922e24c",
+  "kind": "active",
+  "name": "HTTP Parameter Pollution Prober"
+}

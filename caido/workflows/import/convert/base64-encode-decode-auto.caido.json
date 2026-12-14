@@ -1,0 +1,92 @@
+{
+  "description": "Use in Match & Replace or a Convert node to transform the selected value. If the input looks like valid base64 it DECODES it; otherwise it ENCODES. Handy for JWT segments, basic-auth, and base64-wrapped parameters.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "convert_start",
+        "definition_id": "caido/convert-start",
+        "display": {
+          "x": 0,
+          "y": -10
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Convert Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "convert_end",
+        "definition_id": "caido/convert-end",
+        "display": {
+          "x": 0,
+          "y": 180
+        },
+        "id": 1,
+        "inputs": [
+          {
+            "alias": "data",
+            "value": {
+              "data": "$javascript.data",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "Convert End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/code-js",
+        "display": {
+          "x": 0,
+          "y": 90
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "data",
+            "value": {
+              "data": "$convert_start.data",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  CONVERT WORKFLOW \u2014 Base64 Encode / Decode (auto)\n * ============================================================================\n *  WHAT IT DOES\n *    Use in Match & Replace or a Convert node to transform the selected value.\n *    If the input looks like valid base64 it DECODES it; otherwise it ENCODES.\n *    Handy for JWT segments, basic-auth, and base64-wrapped parameters.\n *\n *  HOW TO USE\n *    Convert workflow: Convert Start -> Javascript(this) -> Convert End.\n *    Or call from Match & Replace on a captured group.\n *\n *  @param {string} input\n *  @returns {string}\n * ============================================================================\n */\nexport function run(input, sdk) {\n  const s = (input == null ? \"\" : String(input)).trim();\n  const b64ish = /^[A-Za-z0-9+/_-]+={0,2}$/.test(s) && s.length % 4 !== 1 && s.length >= 4;\n  const dec = (x) => { try { return typeof atob === \"function\" ? atob(x.replace(/-/g, \"+\").replace(/_/g, \"/\")) : Buffer.from(x, \"base64\").toString(\"binary\"); } catch (e) { return null; } };\n  const enc = (x) => { try { return typeof btoa === \"function\" ? btoa(x) : Buffer.from(x).toString(\"base64\"); } catch (e) { return x; } };\n  if (b64ish) { const d = dec(s); if (d && /[\\x09\\x0a\\x0d\\x20-\\x7e]/.test(d)) return d; }\n  return enc(s);\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "eb0c08ea-1b66-4802-9969-54beb22e21b0",
+  "kind": "convert",
+  "name": "Base64 Encode / Decode (auto)"
+}

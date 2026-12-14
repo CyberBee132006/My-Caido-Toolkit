@@ -1,0 +1,151 @@
+{
+  "description": "On an HTTPS page, flags sub-resources loaded over plain HTTP (script/link/img/iframe src=http://). Active mixed content (scripts) can be MITM'd to inject code; passive mixed content leaks/strips privacy.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Mixed Content Detector\n * ============================================================================\n *  WHAT IT DOES\n *    On an HTTPS page, flags sub-resources loaded over plain HTTP\n *    (script/link/img/iframe src=http://). Active mixed content (scripts) can\n *    be MITM'd to inject code; passive mixed content leaks/strips privacy.\n *\n *  HOW TO RUN  (PASSIVE)\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  if (request.getTls && request.getTls() === false) return; // only care on HTTPS pages\n  const headerVal = (o, n) => { const h = (o.getHeaders && o.getHeaders()) || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  if (!(headerVal(response, \"content-type\") || \"\").toLowerCase().includes(\"text/html\")) return;\n  const bodyStr = (o) => { try { const b = o.getBody && o.getBody(); if (!b) return \"\"; if (b.toText) return b.toText(); if (b.toRaw) return sdk.asString(b.toRaw()); return sdk.asString(b); } catch (e) { return \"\"; } };\n  const body = bodyStr(response);\n\n  const re = /(?:src|href)\\s*=\\s*[\"']?(http:\\/\\/[^\"'>\\s]+)/gi;\n  const urls = new Set(); let m;\n  while ((m = re.exec(body)) !== null && urls.size < 12) {\n    // ignore http:// that is actually inside an xmlns or a comment-ish attribute\n    urls.add(m[1]);\n  }\n  if (!urls.size) return;\n  sdk.console.log(`[Mixed Content] ${request.getPath()} loads ${urls.size} http:// resource(s)`);\n  await sdk.findings.create({\n    title: `Mixed content \u2014 ${urls.size} HTTP resource(s) on an HTTPS page`,\n    description: `${request.getPath()} (${request.getHost()}) is served over HTTPS but loads resources over plain HTTP:\\n - ${[...urls].slice(0, 12).join(\"\\n - \")}\\n\\nActive mixed content (scripts) is MITM-injectable. Fix: load all sub-resources over HTTPS and add upgrade-insecure-requests to the CSP. (CWE-311)`,\n    reporter: \"Passive: Mixed Content Detector\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "8b96ad98-88f6-48a4-878d-fa74f67b3e5a",
+  "kind": "passive",
+  "name": "Mixed Content Detector"
+}

@@ -1,0 +1,91 @@
+{
+  "description": "Finds numeric identifiers in the path or query (\u2026/user/1004, ?id=1004), requests id-1 and id+1 with the SAME session, and flags any that return 200 with a similar-sized body \u2014 i.e. you can read another object. This is the #1 bug-bounty bug (Broken Object Level Authorization).",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 IDOR / BOLA Prober (numeric id walk)\n * ============================================================================\n *  WHAT IT DOES\n *    Finds numeric identifiers in the path or query (\u2026/user/1004, ?id=1004),\n *    requests id-1 and id+1 with the SAME session, and flags any that return\n *    200 with a similar-sized body \u2014 i.e. you can read another object. This is\n *    the #1 bug-bounty bug (Broken Object Level Authorization).\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click an AUTHENTICATED request with an id)\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const bodyStr = (b) => { try { if (b && b.toText) return b.toText(); if (b && b.toRaw) return sdk.asString(b.toRaw()); return b ? sdk.asString(b) : \"\"; } catch (e) { return \"\"; } };\n  const path = request.getPath() || \"\";\n  const query = request.getQuery() || \"\";\n\n  // Collect candidate numeric ids (>=2 digits to avoid pagination noise).\n  const candidates = [];\n  let m; const pathNum = /\\/(\\d{2,})(?=\\/|$)/g;\n  while ((m = pathNum.exec(path)) !== null) candidates.push({ where: \"path\", val: m[1], idx: m.index });\n  query.split(\"&\").filter(Boolean).forEach((p) => { const [n, v] = p.split(\"=\"); if (/^\\d{2,}$/.test(v || \"\")) candidates.push({ where: \"query\", name: n, val: v }); });\n  if (!candidates.length) { sdk.console.log(\"IDOR: no numeric id in path/query.\"); return; }\n\n  // baseline\n  let base; try { base = await sdk.requests.send(request.toSpec()); } catch (e) { sdk.console.log(\"IDOR: baseline failed\"); return; }\n  const baseLen = bodyStr(base.response.getBody()).length;\n\n  const buildWith = (c, newVal) => {\n    const spec = request.toSpec();\n    if (c.where === \"query\") {\n      const parts = query.split(\"&\").filter(Boolean).map((p) => (p.split(\"=\")[0] === c.name ? c.name + \"=\" + newVal : p));\n      try { spec.setQuery(parts.join(\"&\")); } catch (e) {}\n    } else {\n      const newPath = path.slice(0, c.idx) + path.slice(c.idx).replace(c.val, newVal);\n      try { spec.setPath(newPath + (query ? \"?\" + query : \"\")); } catch (e) {}\n    }\n    return spec;\n  };\n\n  let hit = false;\n  for (const c of candidates) {\n    for (const delta of [-1, 1]) {\n      const nv = String(parseInt(c.val, 10) + delta);\n      const spec = buildWith(c, nv);\n      let res; try { res = await sdk.requests.send(spec); } catch (e) { continue; }\n      const code = res.response.getCode();\n      const len = bodyStr(res.response.getBody()).length;\n      if (code === 200 && len > 0 && Math.abs(len - baseLen) < Math.max(80, baseLen * 0.5)) {\n        hit = true;\n        sdk.console.log(`[IDOR] ${c.where} id ${c.val}->${nv} returned 200 len ${len} (base ${baseLen})`);\n        await sdk.findings.create({ title: `Possible IDOR/BOLA \u2014 id ${c.val}->${nv}`, description: `Changing the ${c.where} identifier from ${c.val} to ${nv} on ${request.getPath()} (${request.getHost()}) still returned 200 with a comparable body (len ${len} vs ${baseLen}). You may be accessing another user's object. VERIFY the data belongs to a different user, then report. Fix: enforce per-object authorization server-side. See the IDOR explainer.`, reporter: \"Active: IDOR Prober\", request: res.request });\n        break;\n      }\n    }\n    if (hit) break;\n  }\n  if (!hit) sdk.console.log(\"IDOR: neighbouring ids did not return comparable 200 responses.\");\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "a5c21778-023c-4876-84fc-7e565383206f",
+  "kind": "active",
+  "name": "IDOR / BOLA Prober (numeric id walk)"
+}

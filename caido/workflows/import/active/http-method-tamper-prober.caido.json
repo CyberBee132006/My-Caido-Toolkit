@@ -1,0 +1,91 @@
+{
+  "description": "Re-sends the request with alternate methods (OPTIONS, PUT, DELETE, PATCH, TRACE, and a bogus FOO) and reports which are accepted. Finds dangerous enabled methods (write via PUT/DELETE, XST via TRACE) and method-based auth bypass (e.g. GET blocked but HEAD/POST allowed).",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 HTTP Method Tamper Prober\n * ============================================================================\n *  WHAT IT DOES\n *    Re-sends the request with alternate methods (OPTIONS, PUT, DELETE, PATCH,\n *    TRACE, and a bogus FOO) and reports which are accepted. Finds dangerous\n *    enabled methods (write via PUT/DELETE, XST via TRACE) and method-based\n *    auth bypass (e.g. GET blocked but HEAD/POST allowed).\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click a request)\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const orig = request.getMethod();\n  const methods = [\"OPTIONS\", \"PUT\", \"DELETE\", \"PATCH\", \"TRACE\", \"HEAD\", \"FOOBAR\"].filter((x) => x !== orig);\n  const interesting = [];\n  for (const meth of methods) {\n    const spec = request.toSpec();\n    try { spec.setMethod(meth); } catch (e) { continue; }\n    let res; try { res = await sdk.requests.send(spec); } catch (e) { continue; }\n    const code = res.response.getCode();\n    // 2xx/3xx to a write/odd method is noteworthy; TRACE 200 = XST.\n    if ((code >= 200 && code < 400) || (meth === \"TRACE\" && code === 200)) interesting.push(`${meth}=${code}`);\n  }\n  if (!interesting.length) { sdk.console.log(\"Method tamper: no alternate method accepted.\"); return; }\n  sdk.console.log(`[Method] ${request.getPath()} accepts: ${interesting.join(\", \")}`);\n  await sdk.findings.create({ title: `Alternate HTTP methods accepted (${interesting.join(\", \")})`, description: `${request.getPath()} (${request.getHost()}) accepted non-standard method(s): ${interesting.join(\", \")} (original ${orig}).\\n - PUT/DELETE/PATCH 2xx -> possible unauthenticated write.\\n - TRACE 200 -> Cross-Site Tracing.\\n - A method succeeding where ${orig} is blocked -> method-based auth bypass.\\nVerify impact. Fix: allow only the methods each route needs. See payloads/auth-bypass/.`, reporter: \"Active: HTTP Method Tamper\", request: request });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "27b74ff3-7cc8-4781-8b8f-c7850381e705",
+  "kind": "active",
+  "name": "HTTP Method Tamper Prober"
+}

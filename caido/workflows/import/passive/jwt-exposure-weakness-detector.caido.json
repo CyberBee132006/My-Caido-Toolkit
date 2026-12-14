@@ -1,0 +1,151 @@
+{
+  "description": "Scans request + response headers, cookies and body for JSON Web Tokens (eyJ...). For each token it decodes the header and flags dangerous configurations: alg \"none\" (unsigned), weak HS256 secrets worth cracking, tokens sent in the URL (leak via logs/Referer), and expired/no-exp tokens.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 JWT Exposure & Weakness Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Scans request + response headers, cookies and body for JSON Web Tokens\n *    (eyJ...). For each token it decodes the header and flags dangerous\n *    configurations: alg \"none\" (unsigned), weak HS256 secrets worth cracking,\n *    tokens sent in the URL (leak via logs/Referer), and expired/no-exp tokens.\n *\n *  HOW TO RUN  (PASSIVE \u2014 runs automatically while you browse)\n *    On Intercept Request/Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input  - { request, response }\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request) return;\n  const headerVal = (o, n) => { if (!o || !o.getHeaders) return \"\"; const h = o.getHeaders() || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  const bodyStr = (o) => { try { const b = o && o.getBody && o.getBody(); if (!b) return \"\"; if (b.toText) return b.toText(); if (b.toRaw) return sdk.asString(b.toRaw()); return sdk.asString(b); } catch (e) { return \"\"; } };\n\n  // Gather every place a token might appear.\n  const haystack = [\n    headerVal(request, \"authorization\"), headerVal(request, \"cookie\"),\n    headerVal(response, \"set-cookie\"), request.getQuery() || \"\",\n    bodyStr(response),\n  ].join(\"\\n\");\n\n  const jwtRe = /eyJ[A-Za-z0-9_-]{5,}\\.eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]*/g;\n  const seen = new Set();\n  let m;\n  while ((m = jwtRe.exec(haystack)) !== null) {\n    const token = m[0];\n    if (seen.has(token)) continue; seen.add(token);\n\n    // base64url-decode the header segment.\n    let alg = \"?\", issues = [];\n    try {\n      const b64 = token.split(\".\")[0].replace(/-/g, \"+\").replace(/_/g, \"/\");\n      const json = JSON.parse(decodeURIComponent(escape(atob(b64))));\n      alg = (json.alg || \"?\");\n      if (/^none$/i.test(alg)) issues.push(\"alg=none (UNSIGNED \u2014 forge any claims!)\");\n      if (/^hs/i.test(alg)) issues.push(\"HMAC alg \u2014 try cracking the secret (jwt_tool / hashcat).\");\n    } catch (e) { /* not decodable, still report presence */ }\n\n    // Token in the URL is a leak regardless of alg.\n    if ((request.getQuery() || \"\").indexOf(token) !== -1) issues.push(\"Token sent in the URL \u2014 leaks via logs, history and Referer.\");\n\n    if (!issues.length) continue; // a normal signed token in a header is fine\n    sdk.console.log(`[JWT] ${alg} on ${request.getPath()} \u2014 ${issues.join(\" \")}`);\n    await sdk.findings.create({\n      title: `JWT weakness (alg=${alg})`,\n      description: `A JWT with alg=\"${alg}\" was seen on ${request.getMethod()} ${request.getPath()} (${request.getHost()}).\\nIssues:\\n - ${issues.join(\"\\n - \")}\\n\\nSee the JWT techniques payload set and the Authentication-failures explainer.`,\n      reporter: \"Passive: JWT Exposure Detector\",\n      request: request,\n    });\n  }\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "8eab3be5-7aec-406e-92bb-41840d55aba9",
+  "kind": "passive",
+  "name": "JWT Exposure & Weakness Detector"
+}

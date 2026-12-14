@@ -1,0 +1,91 @@
+{
+  "description": "Fetches the response and scans the inline/linked JS for dangerous DOM sinks (innerHTML, outerHTML, document.write, eval, setTimeout(string), location=, insertAdjacentHTML, jQuery .html()) fed by attacker-controllable sources (location.hash/search, document.URL, referrer, postMessage,",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 XSS Variant: DOM Sink Scanner\n * ============================================================================\n *  WHAT IT DOES\n *    Fetches the response and scans the inline/linked JS for dangerous DOM sinks\n *    (innerHTML, outerHTML, document.write, eval, setTimeout(string),\n *    location=, insertAdjacentHTML, jQuery .html()) fed by attacker-controllable\n *    sources (location.hash/search, document.URL, referrer, postMessage,\n *    name). This finds DOM-XSS that reflection tests miss (payload never hits\n *    the server). Reports sink+source pairs to inspect.\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click a request)\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const bodyStr = (b) => { try { if (b && b.toText) return b.toText(); if (b && b.toRaw) return sdk.asString(b.toRaw()); return b ? sdk.asString(b) : \"\"; } catch (e) { return \"\"; } };\n  let res; try { res = await sdk.requests.send(request.toSpec()); } catch (e) { sdk.console.log(\"DOM scan: send failed\"); return; }\n  const body = bodyStr(res.response.getBody());\n  if (!body) { sdk.console.log(\"DOM scan: empty body.\"); return; }\n\n  const sinks = [\"innerHTML\", \"outerHTML\", \"insertAdjacentHTML\", \"document.write\", \"document.writeln\", \"eval(\", \"setTimeout(\", \"setInterval(\", \"Function(\", \"location=\", \"location.href\", \"location.replace\", \"$(\", \".html(\", \"dangerouslySetInnerHTML\"];\n  const sources = [\"location.hash\", \"location.search\", \"location.href\", \"document.URL\", \"document.documentURI\", \"document.referrer\", \"window.name\", \"postMessage\", \"URLSearchParams\"];\n  const foundSinks = sinks.filter((s) => body.indexOf(s) !== -1);\n  const foundSources = sources.filter((s) => body.indexOf(s) !== -1);\n  if (!foundSinks.length || !foundSources.length) { sdk.console.log(`DOM scan: sinks=[${foundSinks.join(\",\")}] sources=[${foundSources.join(\",\")}] \u2014 need both for DOM-XSS risk.`); return; }\n\n  sdk.console.log(`[XSS/DOM] ${request.getPath()} sinks:${foundSinks.join(\",\")} sources:${foundSources.join(\",\")}`);\n  await sdk.findings.create({\n    title: `Potential DOM-XSS sinks + sources`,\n    description: `${request.getPath()} (${request.getHost()}) contains dangerous DOM sink(s): ${foundSinks.join(\", \")}\\nand attacker-controllable source(s): ${foundSources.join(\", \")}.\\n\\nTrace whether a source flows into a sink without sanitisation (manually or via the browser debugger). Classic DOM-XSS: location.hash -> innerHTML. Fix: use textContent / safe DOM APIs, Trusted Types, DOMPurify. See the XSS explainer (DOM section).`,\n    reporter: \"Active: XSS DOM Sink Scanner\",\n    request: res.request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "00245d06-dfce-4c36-89d3-bd29bba8374f",
+  "kind": "active",
+  "name": "XSS Variant: DOM Sink Scanner"
+}

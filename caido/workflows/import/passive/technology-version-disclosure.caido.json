@@ -1,0 +1,151 @@
+{
+  "description": "Reports response headers that disclose server software and versions (Server, X-Powered-By, X-AspNet-Version, X-Generator, Via, etc.). Version disclosure lets an attacker look up known CVEs for the exact stack. Low severity on its own, but valuable recon and an easy misconfig to report.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Technology / Version Disclosure\n * ============================================================================\n *  WHAT IT DOES\n *    Reports response headers that disclose server software and versions\n *    (Server, X-Powered-By, X-AspNet-Version, X-Generator, Via, etc.). Version\n *    disclosure lets an attacker look up known CVEs for the exact stack.\n *    Low severity on its own, but valuable recon and an easy misconfig to report.\n *\n *  NOISE CONTROL\n *    Only reports when a version number or a notable banner is present, and only\n *    once-ish per host/path pattern (best-effort; see note in INSTALL about the\n *    Check Finding node for deduplication).\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  const val = (name) => {\n    const headers = (response.getHeaders && response.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n\n  const interesting = [\"server\", \"x-powered-by\", \"x-aspnet-version\", \"x-aspnetmvc-version\", \"x-generator\", \"x-drupal-cache\", \"x-runtime\", \"via\", \"x-served-by\"];\n  const found = [];\n  for (const h of interesting) {\n    const v = val(h);\n    if (v) found.push({ h, v });\n  }\n\n  // Require at least one banner that includes a version-like number to reduce noise.\n  const hasVersion = found.some((f) => /\\d+\\.\\d+/.test(f.v));\n  if (!found.length || !hasVersion) {\n    if (found.length) sdk.console.log(`[Tech] ${request.getHost()} -> ${found.map(f=>`${f.h}: ${f.v}`).join(\" | \")}`);\n    return;\n  }\n\n  await sdk.findings.create({\n    title: \"Technology / version disclosure in headers\",\n    description:\n      `${request.getHost()} discloses stack details:\\n` +\n      found.map((f) => `  - ${f.h}: ${f.v}`).join(\"\\n\") +\n      `\\n\\nUse this to look up known CVEs for the exact versions. Fix: strip or genericise ` +\n      `these headers (e.g. 'server_tokens off;' in nginx, remove X-Powered-By).`,\n    reporter: \"Passive: Technology Disclosure\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "98f5fcc5-d829-4ecc-8c64-203a6bb8a61a",
+  "kind": "passive",
+  "name": "Technology / Version Disclosure"
+}

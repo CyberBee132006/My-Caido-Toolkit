@@ -1,0 +1,151 @@
+{
+  "description": "Checks CORS response headers for dangerous combinations: 1. Access-Control-Allow-Origin reflects the request Origin, AND Access-Control-Allow-Credentials: true   -> any site can read the victim's authenticated responses (account takeover-grade).",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 CORS Misconfiguration Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Checks CORS response headers for dangerous combinations:\n *      1. Access-Control-Allow-Origin reflects the request Origin, AND\n *         Access-Control-Allow-Credentials: true   -> any site can read the\n *         victim's authenticated responses (account takeover-grade).\n *      2. Access-Control-Allow-Origin: *  with credentials (browsers block this,\n *         but it still signals a broken policy).\n *      3. ACAO reflects arbitrary Origin (trusts any site).\n *      4. \"null\" origin allowed (reachable via sandboxed iframe / data: URIs).\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  const reqHeader = (name) => {\n    const h = request.getHeader && request.getHeader(name);\n    return h && h.length ? h[0] : undefined;\n  };\n  const respHeaderVal = (name) => {\n    const headers = (response.getHeaders && response.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n\n  const acao = respHeaderVal(\"access-control-allow-origin\");\n  if (!acao) return; // no CORS headers -> nothing to assess here\n\n  const acac = (respHeaderVal(\"access-control-allow-credentials\") || \"\").toLowerCase();\n  const origin = reqHeader(\"Origin\");\n  const withCreds = acac === \"true\";\n\n  let severity = null;\n  let why = \"\";\n\n  if (acao === \"*\" && withCreds) {\n    severity = \"High\";\n    why = \"ACAO is '*' together with Allow-Credentials: true \u2014 a broken, contradictory policy.\";\n  } else if (origin && acao === origin && withCreds) {\n    severity = \"Critical\";\n    why = `ACAO reflects the request Origin (${origin}) AND credentials are allowed \u2014 any ` +\n          `attacker-controlled site can read this user's authenticated responses.`;\n  } else if (origin && acao === origin) {\n    severity = \"Medium\";\n    why = `ACAO reflects the request Origin (${origin}) without validation \u2014 test whether an ` +\n          `arbitrary attacker origin is also reflected (then it's exploitable).`;\n  } else if (acao.toLowerCase() === \"null\") {\n    severity = \"Medium\";\n    why = \"ACAO allows the 'null' origin, reachable from sandboxed iframes / data: URIs.\";\n  } else if (acao === \"*\") {\n    severity = \"Low\";\n    why = \"ACAO is '*' (no credentials) \u2014 usually fine for public data, but confirm nothing \" +\n          \"sensitive is served cross-origin.\";\n  }\n\n  if (!severity) return;\n  sdk.console.log(`[CORS] ${request.getPath()} ACAO=${acao} creds=${acac} -> ${severity}`);\n\n  await sdk.findings.create({\n    title: `CORS misconfiguration (${severity})`,\n    description:\n      `${request.getMethod()} ${request.getPath()} on ${request.getHost()}\\n` +\n      `  Access-Control-Allow-Origin: ${acao}\\n` +\n      `  Access-Control-Allow-Credentials: ${acac || \"(absent)\"}\\n` +\n      `  Request Origin: ${origin || \"(none sent)\"}\\n\\n${why}\\n\\n` +\n      `Confirm with the Active \"CORS Test\" workflow (send an evil Origin and see if it's ` +\n      `reflected). Fix: use an allow-list of exact origins; never reflect Origin blindly; ` +\n      `never combine '*' or reflected origin with credentials.`,\n    reporter: \"Passive: CORS Misconfiguration\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "6bf54d84-d2bf-4fae-b867-e7b1dcd87c01",
+  "kind": "passive",
+  "name": "CORS Misconfiguration Detector"
+}

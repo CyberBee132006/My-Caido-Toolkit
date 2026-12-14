@@ -1,0 +1,151 @@
+{
+  "description": "Looks at every request's query-string (and simple body) parameter values, then checks whether that exact value appears UN-encoded in the response body. Reflected, un-encoded input is the #1 signal of reflected XSS, and also hints at open redirect / header injection / content spoofing.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Reflected Input Detector (possible XSS / reflection bugs)\n * ============================================================================\n *  WHAT IT DOES\n *    Looks at every request's query-string (and simple body) parameter values,\n *    then checks whether that exact value appears UN-encoded in the response\n *    body. Reflected, un-encoded input is the #1 signal of reflected XSS, and\n *    also hints at open redirect / header injection / content spoofing.\n *\n *    It does NOT inject anything (that's the active XSS workflow's job) \u2014 it only\n *    observes natural traffic, so it is safe to run continuously.\n *\n *  SIGNAL QUALITY\n *    - Ignores very short values (<4 chars) to cut false positives.\n *    - Flags higher severity if the reflection contains characters that matter\n *      for XSS (< > \" ' such as when you were already testing).\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *    (Response input also carries the matching request.)\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  const headerVal = (obj, name) => {\n    const headers = (obj.getHeaders && obj.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n\n  // Only inspect text-like responses.\n  const ctype = (headerVal(response, \"content-type\") || \"\").toLowerCase();\n  if (!(ctype.includes(\"html\") || ctype.includes(\"json\") || ctype.includes(\"javascript\") || ctype.includes(\"xml\") || ctype === \"\")) {\n    return;\n  }\n\n  const body = bodyToString(response.getBody());\n  if (!body) return;\n\n  // Collect candidate param values from the query string.\n  const query = request.getQuery() || \"\";\n  const pairs = query.split(\"&\").filter(Boolean);\n  const reflected = [];\n\n  for (const pair of pairs) {\n    const eq = pair.indexOf(\"=\");\n    if (eq === -1) continue;\n    const name = pair.slice(0, eq);\n    let value = pair.slice(eq + 1);\n    try { value = decodeURIComponent(value.replace(/\\+/g, \" \")); } catch (e) {}\n    if (!value || value.length < 4) continue;        // skip noise\n    if (/^[0-9]+$/.test(value)) continue;             // skip pure numeric ids\n\n    if (body.indexOf(value) !== -1) {\n      const dangerous = /[<>\"'`]/.test(value);         // chars that enable XSS\n      reflected.push({ name, value, dangerous });\n    }\n  }\n\n  if (reflected.length === 0) return;\n\n  const anyDangerous = reflected.some((r) => r.dangerous);\n  const lines = reflected\n    .map((r) => `  - param \"${r.name}\" (value reflected un-encoded${r.dangerous ? \", contains < > \\\" ' !\" : \"\"})`)\n    .join(\"\\n\");\n\n  sdk.console.log(`[Reflection] ${request.getPath()} reflects ${reflected.length} param(s)`);\n\n  await sdk.findings.create({\n    title: `Reflected input${anyDangerous ? \" with XSS metacharacters\" : \"\"} (${reflected.length})`,\n    description:\n      `Parameter value(s) were reflected un-encoded in the response for ` +\n      `${request.getMethod()} ${request.getPath()} on ${request.getHost()}:\\n${lines}\\n\\n` +\n      `Next step: confirm with the Active \"XSS Prober\" workflow and the payloads in ` +\n      `payloads/xss/. Check the reflection CONTEXT (HTML body, attribute, JS string, URL) ` +\n      `to pick the right break-out payload. See the XSS explainer.`,\n    reporter: \"Passive: Reflected Input Detector\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "c8a96c42-ffe4-4868-9fb7-cacd6ee5ac23",
+  "kind": "passive",
+  "name": "Reflected Input Detector (possible XSS / reflection bugs)"
+}

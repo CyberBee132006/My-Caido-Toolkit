@@ -1,0 +1,151 @@
+{
+  "description": "Inspects Set-Cookie for session/auth cookies and flags missing hardening beyond the basic flags: no __Host-/__Secure- prefix, SameSite=None (or absent) on a session cookie, and overly broad Domain scoping. Covers OWASP Session Management + Cookie Theft Mitigation.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Session Cookie Prefix / SameSite Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Inspects Set-Cookie for session/auth cookies and flags missing hardening\n *    beyond the basic flags: no __Host-/__Secure- prefix, SameSite=None (or\n *    absent) on a session cookie, and overly broad Domain scoping. Covers OWASP\n *    Session Management + Cookie Theft Mitigation.\n *\n *  HOW TO RUN  (PASSIVE)\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  let cookies = [];\n  try { const h = response.getHeaders() || {}; for (const k in h) if (k.toLowerCase() === \"set-cookie\") cookies = cookies.concat(h[k] || []); } catch (e) {}\n  if (!cookies.length) return;\n  const sidNames = /(sess|sid|session|auth|token|jwt|phpsessid|jsessionid|connect\\.sid|csrf)/i;\n  const flagged = [];\n  for (const c of cookies) {\n    const name = (c.split(\"=\")[0] || \"\").trim();\n    if (!sidNames.test(name)) continue;\n    const low = c.toLowerCase();\n    const probs = [];\n    if (!name.startsWith(\"__Host-\") && !name.startsWith(\"__Secure-\")) probs.push(\"no __Host-/__Secure- prefix\");\n    if (low.includes(\"samesite=none\")) probs.push(\"SameSite=None (CSRF/cross-site exposure)\");\n    else if (!low.includes(\"samesite=\")) probs.push(\"no SameSite attribute\");\n    if (/domain=/.test(low)) probs.push(\"scoped with Domain= (shared across sub-hosts)\");\n    if (probs.length) flagged.push(`${name}: ${probs.join(\", \")}`);\n  }\n  if (!flagged.length) return;\n  sdk.console.log(`[Cookie prefix] ${request.getPath()}: ${flagged.length}`);\n  await sdk.findings.create({ title: `Session cookie hardening gaps (${flagged.length})`, description: `Set-Cookie on ${request.getPath()} (${request.getHost()}):\\n - ${flagged.join(\"\\n - \")}\\n\\nFix: name session cookies __Host-\u2026 with Secure; HttpOnly; SameSite=Lax/Strict; no Domain. See the Session-Management explainer.`, reporter: \"Passive: Cookie Prefix / SameSite\", request: request });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "c0a813aa-dffe-4a38-8788-71d73a8efe94",
+  "kind": "passive",
+  "name": "Session Cookie Prefix / SameSite Detector"
+}

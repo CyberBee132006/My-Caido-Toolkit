@@ -1,0 +1,151 @@
+{
+  "description": "Flags HTML pages that can be framed by any site: no X-Frame-Options AND no CSP frame-ancestors. Sensitive, state-changing pages are the ones that matter (login, transfer, settings).",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Clickjacking (framing) Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Flags HTML pages that can be framed by any site: no X-Frame-Options AND no\n *    CSP frame-ancestors. Sensitive, state-changing pages are the ones that\n *    matter (login, transfer, settings).\n *\n *  HOW TO RUN  (PASSIVE)\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  const headerVal = (o, n) => { const h = (o.getHeaders && o.getHeaders()) || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  if (!(headerVal(response, \"content-type\") || \"\").toLowerCase().includes(\"text/html\")) return;\n  if (response.getCode() < 200 || response.getCode() >= 400) return;\n  const xfo = (headerVal(response, \"x-frame-options\") || \"\").toLowerCase();\n  const csp = (headerVal(response, \"content-security-policy\") || \"\").toLowerCase();\n  if (xfo.includes(\"deny\") || xfo.includes(\"sameorigin\") || csp.includes(\"frame-ancestors\")) return;\n  sdk.console.log(`[Clickjacking] framable: ${request.getPath()}`);\n  await sdk.findings.create({\n    title: \"Page is framable (clickjacking)\",\n    description: `${request.getPath()} (${request.getHost()}) sets neither X-Frame-Options nor CSP frame-ancestors, so any site can frame it. If it has clickable sensitive actions, it is clickjackable.\\n\\nFix: Content-Security-Policy: frame-ancestors 'self' (or 'none'). (CWE-1021)`,\n    reporter: \"Passive: Clickjacking Detector\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "e165c283-5c5a-43b6-a73e-e64f4ed1539c",
+  "kind": "passive",
+  "name": "Clickjacking (framing) Detector"
+}

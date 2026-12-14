@@ -1,0 +1,151 @@
+{
+  "description": "Scans response bodies for tell-tale error signatures: SQL errors (a strong SQLi signal), language/framework stack traces, and debug output. These leak internal details and often mark an injectable or misconfigured endpoint.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Error / Stack-Trace Signature Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Scans response bodies for tell-tale error signatures: SQL errors (a strong\n *    SQLi signal), language/framework stack traces, and debug output. These\n *    leak internal details and often mark an injectable or misconfigured endpoint.\n *\n *  WHY IT MATTERS\n *    A database error echoed back to the user is frequently the first evidence of\n *    SQL injection. Stack traces reveal versions, paths and logic (info disclosure,\n *    OWASP \"Security Misconfiguration\").\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n\n  const body = bodyToString(response.getBody());\n  if (!body) return;\n\n  // Each signature: a regex + the category it indicates.\n  const signatures = [\n    // --- SQL errors (strong SQLi signal) ---\n    [/SQL syntax.*MySQL|valid MySQL result|MySqlClient\\./i, \"MySQL error (possible SQLi)\"],\n    [/PostgreSQL.*ERROR|pg_query\\(\\)|pg_exec\\(\\)/i, \"PostgreSQL error (possible SQLi)\"],\n    [/Microsoft SQL Server|Unclosed quotation mark after the character string|ODBC SQL Server Driver/i, \"MSSQL error (possible SQLi)\"],\n    [/ORA-\\d{5}|Oracle error|quoted string not properly terminated/i, \"Oracle error (possible SQLi)\"],\n    [/SQLite\\/JDBCDriver|SQLite error|sqlite3\\.OperationalError/i, \"SQLite error (possible SQLi)\"],\n    [/com\\.mysql\\.jdbc|org\\.postgresql\\.util\\.PSQLException/i, \"JDBC SQL error (possible SQLi)\"],\n    // --- Framework / language stack traces ---\n    [/java\\.lang\\.[A-Za-z.]+Exception|at [a-z0-9_.]+\\([A-Za-z0-9_]+\\.java:\\d+\\)/, \"Java stack trace\"],\n    [/Traceback \\(most recent call last\\)|File &quot;.*&quot;, line \\d+|File \".*\", line \\d+/, \"Python traceback\"],\n    [/<b>(Warning|Fatal error|Parse error|Notice)<\\/b>:|on line <b>\\d+/i, \"PHP error/warning\"],\n    [/System\\.NullReferenceException|at [A-Za-z0-9_.]+\\.[A-Za-z0-9_]+\\(.*\\) in .*:line \\d+/, \".NET stack trace\"],\n    [/Microsoft OLE DB Provider|ASP\\.NET is configured to show verbose error messages/i, \"ASP/.NET verbose error\"],\n    [/RubyGems|\\.rb:\\d+:in `|ActionController|ActiveRecord::/i, \"Ruby/Rails error\"],\n    [/Error: Cannot find module|at Object\\.<anonymous> \\(.*\\.js:\\d+:\\d+\\)/, \"Node.js stack trace\"],\n  ];\n\n  const hits = [];\n  for (const [re, label] of signatures) if (re.test(body)) hits.push(label);\n\n  if (hits.length === 0) return;\n  const unique = [...new Set(hits)];\n  const sqliLikely = unique.some((h) => /SQLi/.test(h));\n\n  sdk.console.log(`[Error Sig] ${request.getPath()} -> ${unique.join(\"; \")}`);\n\n  await sdk.findings.create({\n    title: sqliLikely ? \"Database error leaked (possible SQL injection)\" : \"Verbose error / stack trace leaked\",\n    description:\n      `The response for ${request.getMethod()} ${request.getPath()} on ${request.getHost()} ` +\n      `contained error signatures:\\n  - ${unique.join(\"\\n  - \")}\\n\\n` +\n      (sqliLikely\n        ? `A raw database error strongly suggests SQL injection. Confirm with the Active ` +\n          `\"SQLi Prober\" workflow and payloads/sqli/. `\n        : `Verbose errors disclose internals (versions, paths, logic). `) +\n      `Fix: return generic error pages, disable debug mode in production, log details server-side only.`,\n    reporter: \"Passive: Error Signature Detector\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "7e2b4c08-b367-4f1d-a263-0282a5dea934",
+  "kind": "passive",
+  "name": "Error / Stack-Trace Signature Detector"
+}

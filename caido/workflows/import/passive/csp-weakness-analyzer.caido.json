@@ -1,0 +1,151 @@
+{
+  "description": "When a Content-Security-Policy IS present, checks it for weaknesses that let XSS through anyway: 'unsafe-inline', 'unsafe-eval', wildcard sources, missing object-src/base-uri, or data: in script-src.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 CSP Weakness Analyzer\n * ============================================================================\n *  WHAT IT DOES\n *    When a Content-Security-Policy IS present, checks it for weaknesses that\n *    let XSS through anyway: 'unsafe-inline', 'unsafe-eval', wildcard sources,\n *    missing object-src/base-uri, or data: in script-src.\n *\n *  HOW TO RUN  (PASSIVE)\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  const headerVal = (o, n) => { const h = (o.getHeaders && o.getHeaders()) || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  const csp = (headerVal(response, \"content-security-policy\") || \"\").toLowerCase();\n  if (!csp) return; // \"missing CSP\" is handled by the headers audit\n  const issues = [];\n  if (csp.includes(\"'unsafe-inline'\")) issues.push(\"script-src/style-src 'unsafe-inline' \u2014 inline XSS runs.\");\n  if (csp.includes(\"'unsafe-eval'\")) issues.push(\"'unsafe-eval' \u2014 eval/new Function gadgets work.\");\n  if (/script-src[^;]*\\*(?![.\\w])/.test(csp) || csp.includes(\"script-src *\")) issues.push(\"wildcard * in script-src \u2014 any host can serve script.\");\n  if (csp.includes(\"data:\") && /script-src[^;]*data:/.test(csp)) issues.push(\"data: in script-src \u2014 inline data scripts.\");\n  if (!csp.includes(\"object-src\")) issues.push(\"no object-src 'none' \u2014 plugin/Flash vectors.\");\n  if (!csp.includes(\"base-uri\")) issues.push(\"no base-uri \u2014 <base> hijack of relative scripts.\");\n  if (!issues.length) return;\n  sdk.console.log(`[CSP] weak policy on ${request.getPath()}: ${issues.length} issue(s)`);\n  await sdk.findings.create({\n    title: `Weak Content-Security-Policy (${issues.length} issue(s))`,\n    description: `The CSP on ${request.getPath()} (${request.getHost()}) is present but weak:\\n - ${issues.join(\"\\n - \")}\\n\\nSee payloads/xss/csp-bypass.txt. Fix: remove unsafe-inline/eval (use nonces/hashes), set object-src 'none' and base-uri 'self', avoid wildcards.`,\n    reporter: \"Passive: CSP Weakness Analyzer\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "334e24b4-bea8-4b76-8c6c-407248e35ac8",
+  "kind": "passive",
+  "name": "CSP Weakness Analyzer"
+}

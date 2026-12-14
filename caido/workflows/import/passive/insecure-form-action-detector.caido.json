@@ -1,0 +1,151 @@
+{
+  "description": "Flags HTML forms that submit to a plain http:// action (or a login form on an http page) \u2014 credentials/data sent in clear text and MITM-able.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Insecure Form Action Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Flags HTML forms that submit to a plain http:// action (or a login form on\n *    an http page) \u2014 credentials/data sent in clear text and MITM-able.\n *\n *  HOW TO RUN  (PASSIVE)\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  const headerVal = (o, n) => { const h = (o.getHeaders && o.getHeaders()) || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  if (!(headerVal(response, \"content-type\") || \"\").toLowerCase().includes(\"text/html\")) return;\n  const bodyStr = (o) => { try { const b = o.getBody && o.getBody(); if (!b) return \"\"; if (b.toText) return b.toText(); if (b.toRaw) return sdk.asString(b.toRaw()); return sdk.asString(b); } catch (e) { return \"\"; } };\n  const body = bodyStr(response);\n  const formRe = /<form\\b[^>]*>/gi; let m; const bad = [];\n  while ((m = formRe.exec(body)) !== null) {\n    const a = /action\\s*=\\s*[\"']?(http:\\/\\/[^\"'>\\s]+)/i.exec(m[0]);\n    if (a) bad.push(a[1]);\n  }\n  const pageHttp = request.getTls && request.getTls() === false && /type\\s*=\\s*[\"']?password/i.test(body);\n  if (!bad.length && !pageHttp) return;\n  sdk.console.log(`[Form] insecure action on ${request.getPath()}`);\n  await sdk.findings.create({\n    title: \"Form submits over HTTP (clear-text)\",\n    description: `${request.getPath()} (${request.getHost()}) ${bad.length ? \"has a form posting to a plain-HTTP action:\\n - \" + bad.slice(0,8).join(\"\\n - \") : \"serves a password form over HTTP\"}.\\n\\nCredentials/data go in clear text and can be intercepted or altered. Fix: submit over HTTPS; serve the whole page over HTTPS. (CWE-319)`,\n    reporter: \"Passive: Insecure Form Action\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "97b4c7f8-5b4c-4e29-a7c5-e9b69642177d",
+  "kind": "passive",
+  "name": "Insecure Form Action Detector"
+}

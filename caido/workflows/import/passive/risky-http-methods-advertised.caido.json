@@ -1,0 +1,151 @@
+{
+  "description": "Reads the Allow / Access-Control-Allow-Methods headers and flags risky methods the server advertises: TRACE (XST), PUT/DELETE (write), PATCH, CONNECT. Follow up with the active HTTP Method Tamper prober.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Risky HTTP Methods Advertised\n * ============================================================================\n *  WHAT IT DOES\n *    Reads the Allow / Access-Control-Allow-Methods headers and flags risky\n *    methods the server advertises: TRACE (XST), PUT/DELETE (write), PATCH,\n *    CONNECT. Follow up with the active HTTP Method Tamper prober.\n *\n *  HOW TO RUN  (PASSIVE)\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  const headerVal = (o, n) => { const h = (o.getHeaders && o.getHeaders()) || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  const allow = ((headerVal(response, \"allow\") || \"\") + \",\" + (headerVal(response, \"access-control-allow-methods\") || \"\")).toUpperCase();\n  if (!allow.trim().replace(/,/g, \"\")) return;\n  const risky = [\"TRACE\", \"TRACK\", \"PUT\", \"DELETE\", \"PATCH\", \"CONNECT\"].filter((meth) => allow.includes(meth));\n  if (!risky.length) return;\n  sdk.console.log(`[Methods] ${request.getPath()} advertises: ${risky.join(\", \")}`);\n  await sdk.findings.create({\n    title: `Risky HTTP methods advertised (${risky.join(\", \")})`,\n    description: `${request.getPath()} (${request.getHost()}) advertises: ${risky.join(\", \")} (Allow / ACAM header).\\n - TRACE/TRACK -> Cross-Site Tracing (XST).\\n - PUT/DELETE/PATCH -> possible unauthenticated write.\\n\\nConfirm with the active \"HTTP Method Tamper\" prober. Fix: disable methods the app does not need. (CWE-16)`,\n    reporter: \"Passive: HTTP Methods Advertised\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "ceaaf816-953e-42a9-ba08-daf777b46af8",
+  "kind": "passive",
+  "name": "Risky HTTP Methods Advertised"
+}

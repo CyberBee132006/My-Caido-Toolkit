@@ -1,0 +1,92 @@
+{
+  "description": "Percent-encodes EVERY character of the input (not just reserved ones), which is a common WAF / filter bypass for injection payloads. Set DOUBLE=true for double-encoding (%2527 style) used against decode-once filters.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "convert_start",
+        "definition_id": "caido/convert-start",
+        "display": {
+          "x": 0,
+          "y": -10
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Convert Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "convert_end",
+        "definition_id": "caido/convert-end",
+        "display": {
+          "x": 0,
+          "y": 180
+        },
+        "id": 1,
+        "inputs": [
+          {
+            "alias": "data",
+            "value": {
+              "data": "$javascript.data",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "Convert End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/code-js",
+        "display": {
+          "x": 0,
+          "y": 90
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "data",
+            "value": {
+              "data": "$convert_start.data",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  CONVERT WORKFLOW \u2014 URL-Encode (full / double)\n * ============================================================================\n *  WHAT IT DOES\n *    Percent-encodes EVERY character of the input (not just reserved ones), which\n *    is a common WAF / filter bypass for injection payloads. Set DOUBLE=true for\n *    double-encoding (%2527 style) used against decode-once filters.\n *\n *  HOW TO USE\n *    Convert workflow, or Match & Replace on a payload capture group.\n *\n *  @param {string} input\n *  @returns {string}\n * ============================================================================\n */\nexport function run(input, sdk) {\n  const DOUBLE = false; // flip to true for double-encoding\n  const s = input == null ? \"\" : String(input);\n  const once = s.split(\"\").map((ch) => {\n    const code = ch.charCodeAt(0);\n    return \"%\" + code.toString(16).toUpperCase().padStart(2, \"0\");\n  }).join(\"\");\n  if (!DOUBLE) return once;\n  return once.replace(/%/g, \"%25\");\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "112f08e9-be82-4af2-92ad-4a568e28c307",
+  "kind": "convert",
+  "name": "URL-Encode (full / double)"
+}

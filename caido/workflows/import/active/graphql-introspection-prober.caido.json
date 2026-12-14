@@ -1,0 +1,91 @@
+{
+  "description": "Sends a full introspection query to the selected (GraphQL) endpoint. If the schema comes back, introspection is enabled \u2014 it hands you every type, query and mutation to attack (BOLA, injection, DoS).",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 GraphQL Introspection Prober\n * ============================================================================\n *  WHAT IT DOES\n *    Sends a full introspection query to the selected (GraphQL) endpoint. If the\n *    schema comes back, introspection is enabled \u2014 it hands you every type,\n *    query and mutation to attack (BOLA, injection, DoS).\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click a request to /graphql)\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const bodyStr = (b) => { try { if (b && b.toText) return b.toText(); if (b && b.toRaw) return sdk.asString(b.toRaw()); return b ? sdk.asString(b) : \"\"; } catch (e) { return \"\"; } };\n  const introspection = JSON.stringify({ query: \"query{__schema{queryType{name} types{name kind fields{name}}}}\" });\n  const spec = request.toSpec();\n  try { spec.setMethod(\"POST\"); } catch (e) {}\n  try { spec.setHeader(\"Content-Type\", \"application/json\"); } catch (e) {}\n  try { spec.setBody(introspection); } catch (e) { sdk.console.log(\"GraphQL: setBody failed\"); return; }\n  let res; try { res = await sdk.requests.send(spec); } catch (e) { sdk.console.log(\"GraphQL: send failed\"); return; }\n  const body = bodyStr(res.response.getBody());\n  if (body && (body.indexOf(\"__schema\") !== -1 || body.indexOf(\"\\\"queryType\\\"\") !== -1 || body.indexOf(\"\\\"types\\\"\") !== -1)) {\n    sdk.console.log(`[GraphQL] introspection enabled at ${request.getPath()}`);\n    await sdk.findings.create({ title: \"GraphQL introspection enabled (active)\", description: `POSTing an introspection query to ${request.getPath()} (${request.getHost()}) returned the schema. Enumerate every type/query/mutation, then test field-level authorization (BOLA), injection in resolvers, query batching and deeply-nested-query DoS. Fix: disable introspection in production. See the GraphQL explainer + payloads/graphql/.`, reporter: \"Active: GraphQL Introspection\", request: res.request });\n  } else {\n    sdk.console.log(\"GraphQL: introspection not returned (disabled, not GraphQL, or needs auth).\");\n  }\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "fade4ee2-2315-4bd4-a138-69332180b89f",
+  "kind": "active",
+  "name": "GraphQL Introspection Prober"
+}

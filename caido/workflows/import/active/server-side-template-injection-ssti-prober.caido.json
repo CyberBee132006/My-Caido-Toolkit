@@ -1,0 +1,91 @@
+{
+  "description": "Injects template-engine math expressions into each query parameter and checks whether the server EVALUATES them (e.g. {{7*7}} -> 49). Evaluation proves SSTI, which often escalates to RCE. Uses a product of two primes so the result (e.g. 7*7=49, or 1337*1337) is unlikely to appear by chance.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 Server-Side Template Injection (SSTI) Prober\n * ============================================================================\n *  WHAT IT DOES\n *    Injects template-engine math expressions into each query parameter and\n *    checks whether the server EVALUATES them (e.g. {{7*7}} -> 49). Evaluation\n *    proves SSTI, which often escalates to RCE. Uses a product of two primes so\n *    the result (e.g. 7*7=49, or 1337*1337) is unlikely to appear by chance.\n *\n *  HOW TO RUN\n *    Right-click request -> Run workflow -> SSTI Prober.\n *    Build: Active Start -> Javascript(this) -> Active End.\n *\n *  @param {HttpInput} input\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"SSTI Prober: no request.\"); return; }\n\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n\n  // Use distinctive factors so the product is a rare string.\n  const a = 1733, b = 1861, product = String(a * b); // 3225113\n  // Each payload targets a family of engines; `expect` is the evaluated result.\n  const payloads = [\n    [`{{${a}*${b}}}`, product, \"Jinja2/Twig/Nunjucks ({{ }})\"],\n    [`\\${${a}*${b}}`, product, \"FreeMarker/JSP EL (${ })\"],\n    [`#{${a}*${b}}`, product, \"Ruby ERB-ish / Thymeleaf (#{ })\"],\n    [`<%= ${a}*${b} %>`, product, \"ERB / EJS (<%= %>)\"],\n    [`{${a}*${b}}`, product, \"Angular/other ({ })\"],\n    [`*{${a}*${b}}`, product, \"Thymeleaf (*{ })\"],\n    [`#{ ${a} * ${b} }`, product, \"Spring EL\"],\n  ];\n\n  const sendWithParam = async (paramName, payload) => {\n    const spec = request.toSpec();\n    const query = request.getQuery() || \"\";\n    const parts = query.split(\"&\").filter(Boolean);\n    let replaced = false;\n    const rebuilt = parts.map((p) => {\n      const eq = p.indexOf(\"=\");\n      const name = eq === -1 ? p : p.slice(0, eq);\n      if (name === paramName) { replaced = true; return name + \"=\" + encodeURIComponent(payload); }\n      return p;\n    });\n    if (!replaced) rebuilt.push(paramName + \"=\" + encodeURIComponent(payload));\n    const newQuery = rebuilt.join(\"&\");\n    try { spec.setQuery(newQuery); }\n    catch (e) { try { spec.setPath(request.getPath() + \"?\" + newQuery); } catch (e2) {} }\n    return sdk.requests.send(spec);\n  };\n\n  const query = request.getQuery() || \"\";\n  const names = query.split(\"&\").filter(Boolean).map((p) => (p.indexOf(\"=\") === -1 ? p : p.slice(0, p.indexOf(\"=\"))));\n  if (!names.length) { sdk.console.log(\"SSTI Prober: no query params.\"); return; }\n\n  for (const name of names) {\n    for (const [payload, expect, engine] of payloads) {\n      let res;\n      try { res = await sendWithParam(name, payload); } catch (e) { continue; }\n      const body = bodyToString(res.response.getBody());\n      if (body.indexOf(expect) !== -1 && body.indexOf(payload) === -1) {\n        sdk.console.log(`[SSTI] param \"${name}\" evaluated ${payload} -> ${expect} (${engine})`);\n        await sdk.findings.create({\n          title: `Server-Side Template Injection \u2014 param \"${name}\"`,\n          description:\n            `Param \"${name}\" on ${request.getPath()} evaluated ${payload} to ${expect} ` +\n            `(likely ${engine}). SSTI frequently leads to RCE. Identify the exact engine and use ` +\n            `the engine-specific RCE payloads in payloads/ssti/ and tplmap. Fix: don't render user ` +\n            `input as a template; use logic-less templates / sandboxing.`,\n          reporter: \"Active: SSTI Prober\",\n          request: res.request,\n        });\n        return;\n      }\n    }\n  }\n  sdk.console.log(\"SSTI Prober: no template evaluation detected.\");\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "cb1e02ff-89bc-4649-9583-47e2c8d54193",
+  "kind": "active",
+  "name": "Server-Side Template Injection (SSTI) Prober"
+}

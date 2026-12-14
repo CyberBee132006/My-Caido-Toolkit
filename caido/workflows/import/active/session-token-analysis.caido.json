@@ -1,0 +1,91 @@
+{
+  "description": "Requests the endpoint several times and collects the session cookies the server sets. It flags: tokens that look low-entropy / sequential / predictable, decodable tokens (base64 JSON, hex) that may expose data, and the SAME token re-issued (no rotation). Covers OWASP Session Management.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 Session Token Analysis\n * ============================================================================\n *  WHAT IT DOES\n *    Requests the endpoint several times and collects the session cookies the\n *    server sets. It flags: tokens that look low-entropy / sequential /\n *    predictable, decodable tokens (base64 JSON, hex) that may expose data, and\n *    the SAME token re-issued (no rotation). Covers OWASP Session Management.\n *\n *  HOW TO RUN  (ACTIVE \u2014 right-click a login or session-issuing request)\n *  Note: true session fixation needs a login flow \u2014 see the Session explainer.\n * ============================================================================\n */\nexport async function run({ request }, sdk) {\n  if (!request) { sdk.console.log(\"no request\"); return; }\n  const getSetCookies = (res) => { const out = []; try { const h = res.response.getHeaders() || {}; for (const k in h) if (k.toLowerCase() === \"set-cookie\") (h[k] || []).forEach((v) => out.push(v)); } catch (e) {} return out; };\n  const sidNames = /(sess|sid|session|auth|token|jwt|phpsessid|jsessionid|asp\\.net_sessionid|connect\\.sid)/i;\n  const samples = [];\n  for (let i = 0; i < 5; i++) { let res; try { res = await sdk.requests.send(request.toSpec()); } catch (e) { continue; } getSetCookies(res).forEach((c) => { const nv = c.split(\";\")[0]; const eq = nv.indexOf(\"=\"); const n = nv.slice(0, eq), v = nv.slice(eq + 1); if (sidNames.test(n) && v.length >= 6) samples.push({ n: n.trim(), v }); }); }\n  if (!samples.length) { sdk.console.log(\"Session: no session-like Set-Cookie issued by this request.\"); return; }\n  const issues = [];\n  const vals = samples.map((s) => s.v);\n  const name = samples[0].n;\n  // entropy / length\n  const minLen = Math.min(...vals.map((v) => v.length));\n  if (minLen < 16) issues.push(`token is short (${minLen} chars) \u2014 may be brute-forceable.`);\n  // charset entropy\n  const uniq = new Set(vals.join(\"\").split(\"\")).size;\n  if (uniq <= 16) issues.push(`low character variety (${uniq} distinct) \u2014 looks hex/low-entropy.`);\n  // sequential/numeric\n  if (vals.every((v) => /^\\d+$/.test(v))) issues.push(\"purely numeric token \u2014 likely sequential/predictable.\");\n  // decodable\n  const first = vals[0];\n  try { const dec = typeof atob === \"function\" ? atob(first.replace(/-/g, \"+\").replace(/_/g, \"/\")) : \"\"; if (dec && (dec.indexOf(\"{\") !== -1 || /user|id|role|email/i.test(dec))) issues.push(\"token base64-decodes to readable data (may leak/alter identity).\"); } catch (e) {}\n  // rotation\n  if (new Set(vals).size === 1 && vals.length > 1) issues.push(\"same token returned every time (no rotation on issue).\");\n  if (!issues.length) { sdk.console.log(`Session: \"${name}\" looks reasonable across ${vals.length} samples.`); return; }\n  sdk.console.log(`[Session] \"${name}\" issues: ${issues.join(\" \")}`);\n  await sdk.findings.create({ title: `Weak session token \u2014 \"${name}\"`, description: `The session cookie \"${name}\" issued by ${request.getPath()} (${request.getHost()}) shows:\\n - ${issues.join(\"\\n - \")}\\n\\nTest predictability, fixation (does it rotate after login?), and whether decoded contents can be tampered. Fix: 128+ bits CSPRNG opaque tokens, rotate on auth, HttpOnly+Secure+SameSite. See the Session-Management explainer.`, reporter: \"Active: Session Token Analysis\", request: request });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "879b0d5f-0cda-4caa-898e-ebd0c0fd5a80",
+  "kind": "active",
+  "name": "Session Token Analysis"
+}

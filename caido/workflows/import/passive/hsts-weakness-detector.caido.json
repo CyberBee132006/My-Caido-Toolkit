@@ -1,0 +1,151 @@
+{
+  "description": "On HTTPS responses, checks Strict-Transport-Security for weaknesses: missing entirely, short max-age (< 6 months), no includeSubDomains, or no preload. Weak HSTS leaves users open to SSL-strip / downgrade. Covers OWASP HSTS + Transport Layer Protection.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 HSTS Weakness Detector\n * ============================================================================\n *  WHAT IT DOES\n *    On HTTPS responses, checks Strict-Transport-Security for weaknesses:\n *    missing entirely, short max-age (< 6 months), no includeSubDomains, or no\n *    preload. Weak HSTS leaves users open to SSL-strip / downgrade. Covers OWASP\n *    HSTS + Transport Layer Protection.\n *\n *  HOW TO RUN  (PASSIVE)  On Intercept Response -> In Scope -> Javascript -> Passive End\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n  if (request.getTls && request.getTls() === false) return; // HSTS only meaningful over HTTPS\n  const headerVal = (o, n) => { const h = (o.getHeaders && o.getHeaders()) || {}; const l = n.toLowerCase(); for (const k in h) if (k.toLowerCase() === l) return (h[k] || []).join(\", \"); return \"\"; };\n  const ctype = (headerVal(response, \"content-type\") || \"\").toLowerCase();\n  if (!ctype.includes(\"text/html\")) return; // flag on pages, not every asset\n  const hsts = (headerVal(response, \"strict-transport-security\") || \"\").toLowerCase();\n  const issues = [];\n  if (!hsts) issues.push(\"no Strict-Transport-Security header \u2014 SSL-strip / downgrade possible.\");\n  else {\n    const m = /max-age\\s*=\\s*(\\d+)/.exec(hsts);\n    const age = m ? parseInt(m[1], 10) : 0;\n    if (age < 15552000) issues.push(`max-age=${age} is under 6 months (recommend >= 31536000).`);\n    if (!hsts.includes(\"includesubdomains\")) issues.push(\"no includeSubDomains \u2014 sub-hosts unprotected.\");\n    if (!hsts.includes(\"preload\")) issues.push(\"no preload \u2014 first visit still interceptable.\");\n  }\n  if (!issues.length) return;\n  sdk.console.log(`[HSTS] ${request.getPath()}: ${issues.length} issue(s)`);\n  await sdk.findings.create({ title: `Weak/absent HSTS (${issues.length})`, description: `${request.getPath()} (${request.getHost()}):\\n - ${issues.join(\"\\n - \")}\\n\\nFix: Strict-Transport-Security: max-age=63072000; includeSubDomains; preload. See the Security-Misconfiguration explainer.`, reporter: \"Passive: HSTS Weakness\", request: request });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "65e9d986-bdad-444e-b81a-91ff697af315",
+  "kind": "passive",
+  "name": "HSTS Weakness Detector"
+}
