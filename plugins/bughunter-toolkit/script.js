@@ -245,8 +245,12 @@ function injectStyles() {
   const el = document.createElement("style");
   el.id = "bughunter-styles";
   el.textContent = `
-    .bh-wrap{padding:16px;max-width:1100px;margin:0 auto;font-size:13px;}
-    .bh-tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--c-border,#2a2a35);}
+    /* Root is the scroll container. height:100% covers block parents; min-height:0
+       lets it shrink inside a flex parent so overflow-y actually scrolls instead
+       of the content being clipped by Caido's fixed-height page host. */
+    .bh-wrap{padding:16px;max-width:1100px;margin:0 auto;font-size:13px;height:100%;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;}
+    /* Tab bar stays visible while panels scroll; wraps when the panel is narrow. */
+    .bh-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding-top:4px;border-bottom:1px solid var(--c-border,#2a2a35);position:sticky;top:0;z-index:2;background:var(--c-bg,#0f0f14);}
     .bh-tab{padding:8px 14px;cursor:pointer;border:none;background:none;color:var(--c-fg-subtle,#9aa);border-bottom:2px solid transparent;font-size:13px;}
     .bh-tab.active{color:var(--c-fg,#e8e8ef);border-bottom-color:var(--c-primary,#6ee7b7);font-weight:600;}
     .bh-panel{display:none;} .bh-panel.active{display:block;}
@@ -292,11 +296,33 @@ function injectStyles() {
 
 // Small helper: copy text to clipboard with a brief button flash.
 function copyText(text, btn) {
-  navigator.clipboard.writeText(text).then(() => {
+  // Flash "Copied!" (or "Copy failed") on the button that was clicked.
+  const flash = (msg) => {
+    if (!btn) return;
     const old = btn.textContent;
-    btn.textContent = "Copied!";
+    btn.textContent = msg;
     setTimeout(() => (btn.textContent = old), 1200);
-  });
+  };
+  // Fallback for when the async Clipboard API is unavailable (older webview,
+  // non-secure context) or rejects (page not focused): a hidden textarea +
+  // execCommand('copy'). Wrapped so a copy button can never throw.
+  const legacy = () => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      flash(ok ? "Copied!" : "Copy failed");
+    } catch (e) { flash("Copy failed"); }
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => flash("Copied!")).catch(legacy);
+    } else {
+      legacy();
+    }
+  } catch (e) { legacy(); }
 }
 
 // Escape user-facing strings before inserting as text (defensive).
@@ -913,7 +939,7 @@ function buildOrganizer() {
 function buildScreenshots() {
   const p = document.createElement("div"); p.className = "bh-panel";
   p.innerHTML =
-    `<p class="bh-note">Visual recon inside Caido. Run <code>./tools/recon/recon.sh target --caido</code> (gowitness + gallery.py), serve the folder — <code>cd &lt;recon&gt;/screenshots && python3 -m http.server 8899</code> — then load the manifest below.</p>
+    `<p class="bh-note">Visual recon. Run <code>./tools/recon/recon.sh target --caido</code> (gowitness + gallery.py). Easiest: just open the self-contained <code>screenshots-gallery.html</code> it writes (images embedded, no server). To load the manifest <b>here</b> instead, the folder must be served <b>with CORS enabled</b> (a plain <code>python3 -m http.server</code> will be blocked by the browser) — e.g. <code>npx http-server &lt;recon&gt;/screenshots --cors -p 8899</code>, then Load below.</p>
      <div class="bh-row">
        <input id="bh-ss-url" value="http://127.0.0.1:8899/screenshots-manifest.json" style="flex:1;min-width:260px">
        <button class="bh-btn" id="bh-ss-go">Load</button>
