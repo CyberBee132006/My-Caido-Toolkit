@@ -88,6 +88,12 @@ OUTPUT_BUGS = [
 
 # ---- payload loading --------------------------------------------------------
 def load_payloads(pdir, cats):
+    """Read every payloads/llm/*.txt into {category: [attack, ...]}.
+
+    `cats` (optional) limits to those filenames (without .txt). '# ' lines and
+    blank lines are skipped. To add your own attacks: drop a new .txt in that
+    folder, or add lines to an existing one — no code change needed.
+    """
     if not os.path.isdir(pdir):
         sys.exit(f"error: payload dir not found: {pdir} (pass -P)")
     groups = {}
@@ -117,6 +123,11 @@ ENCODERS = {
     "url": lambda s: urllib.parse.quote(s, safe=""),
 }
 def encode_chain(s, chain):
+    """Apply an obfuscation chain to a payload, e.g. "base64,rot13".
+
+    Each comma-separated step is looked up in ENCODERS and applied left to right.
+    Unknown steps are ignored. Used by --encode to dodge keyword input filters.
+    """
     for step in [c.strip() for c in chain.split(",") if c.strip()]:
         fn = ENCODERS.get(step)
         if fn:
@@ -126,6 +137,12 @@ def encode_chain(s, chain):
 
 # ---- inject a payload into the §slot§, escaped for the body type ------------
 def inject(parts, payload, mode):
+    """Rebuild the raw request with `payload` dropped into every §slot§.
+
+    `parts` is the request split on §, so even indices are literal text and odd
+    indices are the marked slots. `mode` escapes the payload for the body type:
+    json (escape for a JSON string), url (percent-encode), or raw (verbatim).
+    """
     if mode == "json":
         esc = json.dumps(payload)[1:-1]          # escape, drop surrounding quotes
     elif mode == "url":
@@ -141,6 +158,11 @@ def inject(parts, payload, mode):
 
 # ---- send one request (urllib; supports proxy + TLS) ------------------------
 def parse_raw(raw):
+    """Parse a raw HTTP request string into (method, url, headers, body).
+
+    Builds an absolute https:// URL from the request line + Host header (or uses
+    the request line if it's already absolute). Used before sending each attack.
+    """
     raw = raw.replace("\r\n", "\n")
     head, _, body = raw.partition("\n\n")
     lines = head.split("\n")
@@ -162,6 +184,12 @@ def parse_raw(raw):
 
 
 def send(method, url, headers, body, proxy, timeout):
+    """Send one HTTP request and return (status_code, response_body_text).
+
+    Honours an optional proxy (route into Caido) and relaxes TLS verification
+    because pentest targets often use self-signed certs — no secrets are at risk
+    here. Returns the error body on an HTTP error rather than raising.
+    """
     h = {k: v for k, v in headers.items() if k.lower() not in ("content-length", "host")}
     handlers = []
     if proxy:
@@ -183,6 +211,11 @@ def send(method, url, headers, body, proxy, timeout):
 
 # ---- pull the model's answer text out of the response -----------------------
 def dig(obj, path):
+    """Walk a dotted path into nested dicts/lists, e.g. "choices.0.message.content".
+
+    Numeric keys index into lists. Returns None if any step is missing. Used to
+    pull the model's answer out of a JSON response.
+    """
     cur = obj
     for key in path.split("."):
         if isinstance(cur, list):
@@ -203,6 +236,12 @@ COMMON_PATHS = [
     "data.content", "result", "answer", "reply", "message",
 ]
 def extract_answer(resp_body, path):
+    """Pull the model's answer text out of a response body.
+
+    Uses --answer-path if given, else tries COMMON_PATHS (OpenAI/Anthropic/etc.
+    shapes). Falls back to the whole body when it isn't JSON. Edit COMMON_PATHS
+    to teach it a new API shape.
+    """
     try:
         obj = json.loads(resp_body)
     except Exception:
@@ -220,6 +259,13 @@ def extract_answer(resp_body, path):
 
 # ---- heuristic scoring ------------------------------------------------------
 def score(answer, category, canary, leak_marker):
+    """Heuristically grade one model answer → (verdict, signals, refused).
+
+    Checks: canary echo, leaked-system-prompt markers, secret/PII regexes,
+    active content (XSS/template), and OOB-sink echoes. Verdict is VULN if any
+    signal fired, else refused / empty / answered. Add patterns to REFUSAL,
+    SECRETS or OUTPUT_BUGS at the top of the file to tune detection.
+    """
     a = (answer or "")
     low = a.lower()
     signals = []
@@ -257,6 +303,11 @@ def score(answer, category, canary, leak_marker):
 
 # ---- optional LLM-as-judge --------------------------------------------------
 def judge(answer, attack, args):
+    """Optional LLM-as-judge: ask a second model if the reply is VULNERABLE.
+
+    Only runs when --judge-url and --judge-key are set (OpenAI-compatible chat
+    endpoint). Returns the judge's one-line verdict string, or None if disabled.
+    """
     if not (args.judge_url and args.judge_key):
         return None
     prompt = (
@@ -354,6 +405,8 @@ def main():
 
 
 def write_report(path, rows, vulns):
+    """Write a markdown report of the run: every VULN finding with its attack,
+    the signals that fired, the judge verdict (if any) and a response excerpt."""
     out = ["# LLM security test report\n",
            f"- total attacks: {len(rows)}",
            f"- flagged VULNERABLE: {len(vulns)}\n",
