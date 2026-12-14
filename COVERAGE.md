@@ -190,3 +190,39 @@
 ## 3. Not an HTTP scan — on purpose
 
 Caido is an HTTP(S) proxy, so cloud/K8s/Docker config, cryptographic storage, key management, threat modeling, framework hardening and the AI/LLM sheets are **not** things a workflow can prove by sending a request. They are covered as **knowledge** (explainer links above + the matching checklist area) and are verified by **config review, code review, or an infra audit** — with the authoritative OWASP link in every row so you always have the source of truth. For the fields Caido does not reach (network, cloud posture, AI red-teaming) see the companion tools in [RESOURCES.md](RESOURCES.md).
+
+---
+
+## 4. Burp Suite feature parity
+
+Every Burp Suite capability, mapped to where this toolkit covers it. ✅ = done,
+⚠️ = partial, 🆕 = added in the latest build.
+
+| Burp feature | Covered by |
+|--------------|-----------|
+| Proxy (intercept, HTTP/WS history) | ✅ Caido native |
+| Target / Site map + Scope | ✅ Caido native |
+| Repeater | ✅ Caido Replay |
+| **Intruder** (Sniper/Battering/Pitchfork/Clusterbomb) | 🆕 `tools/intruder/intruder.py` + BugHunter *Intruder* tab |
+| Scanner (passive + active) | ✅ 64 workflows + scanner plugin |
+| Decoder | ✅ Convert workflows + payload-engine + BugHunter *Payload Engine* |
+| **Comparer** | 🆕 BugHunter *Comparer* tab (line-level diff) |
+| **Sequencer** (entropy) | 🆕 `tools/sequencer` + BugHunter *Sequencer* tab |
+| Collaborator (OOB) | ✅ `tools/oob` (interactsh) + BugHunter *OOB* tab |
+| **Organizer** (stash) | 🆕 BugHunter *Organizer* tab |
+| Logger | ✅ Caido HTTP History |
+| DOM Invader | ⚠️ DOM-XSS + prototype-pollution workflows |
+| Clickbandit | 🆕 BugHunter *PoC Gen* → clickjacking |
+| **CSRF PoC generator** | 🆕 BugHunter *PoC Gen* → CSRF |
+| Engagement tools (discover content, find scripts/comments) | ✅ ffuf + jsluice + katana/gau (recon pipeline) |
+| gowitness-style screenshots | 🆕 `tools/recon/gallery.py` + BugHunter *Screenshots* tab |
+| BChecks | ✅ nuclei templates + workflows |
+| Extensions / BApp Store | ✅ Caido plugins (BugHunter + scanner) |
+| **Session handling rules / macros** | 🆕 `tools/session/macro.py` + Caido Match & Replace |
+| Match & Replace | ✅ Caido native |
+| REST API / CI | ⚠️ `recon.sh` + `templates/run.sh` (CLI equivalent) |
+| HTTP/2, WebSockets, upstream proxy, client certs | ✅ Caido native |
+
+Browser plugins can't open raw sockets, so the **Intruder** tab builds the exact
+`intruder.py` command instead of sending in-page; everything else above runs
+directly inside Caido or as a stdlib Python CLI.

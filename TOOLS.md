@@ -31,6 +31,15 @@ feeds the next — and ultimately feeds **Caido**.
 | **Report generator** | [`tools/report`](tools/report) | Turns a finding into a clean report with an accurate **CVSS 3.1** score and OWASP/CWE links. |
 | **Offline triage** | [`tools/triage`](tools/triage) | Paste a response → ranked likely vuln classes + exactly which toolkit piece to use next. No API key. |
 | **Nuclei templates** | [`templates`](templates) | 5 custom nuclei templates + a Caido-proxy-aware bulk runner. |
+| **Intruder** | [`tools/intruder`](tools/intruder) | Burp-Intruder-style fuzzer — Sniper / Battering-ram / Pitchfork / Cluster-bomb, `§markers§`, payload encoders, grep-match/extract, routes through Caido. |
+| **Sequencer** | [`tools/sequencer`](tools/sequencer) | Token randomness/entropy analysis — per-position Shannon entropy + verdict. Catches predictable session/reset tokens. |
+| **Session macros** | [`tools/session`](tools/session) | Re-auth macro runner: login → extract token → inject. Keeps you authenticated while fuzzing (feed the token to Caido Match & Replace). |
+| **Screenshots gallery** | [`tools/recon/gallery.py`](tools/recon) | Turns gowitness screenshots into a browsable offline HTML gallery **and** a manifest the BugHunter plugin's Screenshots tab loads. |
+
+**These mirror the Burp features Caido lacks** — Intruder, Comparer, Sequencer,
+CSRF/clickjacking PoC builders, Organizer and session macros — most of them also
+built into the **BugHunter Caido plugin** so you get them inside Caido too. See
+[COVERAGE.md](COVERAGE.md) for the full Burp-vs-toolkit map.
 
 ## Quick start
 
@@ -53,6 +62,19 @@ curl -s "https://t.tld/x?id='" | python3 tools/triage/triage.py
 
 # 6. write the report
 python3 tools/report/report.py -f tools/report/finding.example.json > report.md
+
+# 7. Intruder-style fuzz (mark positions with §…§ in req.txt)
+python3 tools/intruder/intruder.py -r req.txt -a clusterbomb -w users.txt -w pass.txt \
+        --proxy 127.0.0.1:8080 --match "Welcome"
+
+# 8. test token randomness (capture ~100 tokens first)
+python3 tools/sequencer/sequencer.py tokens.txt
+
+# 9. stay logged in while fuzzing
+python3 tools/session/macro.py -c tools/session/session.json --test
+
+# 10. browse recon screenshots (gallery is auto-built by recon.sh)
+open recon-example.com-*/screenshots/screenshots-gallery.html
 ```
 
 Each folder has its own README with full options.

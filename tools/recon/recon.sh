@@ -102,6 +102,12 @@ if have gowitness; then
     || gowitness file -f "$OUT/live.txt" -P "$OUT/screenshots" 2>/dev/null \
     || c_y "gowitness ran with a different CLI — check its --help for your version"
   c_g "screenshots → screenshots/  (open them to spot logins, panels, odd apps fast)"
+  # Build a browsable gallery + a manifest the Caido plugin can load.
+  SDIR="$(cd "$(dirname "$0")" && pwd)"
+  if command -v python3 >/dev/null 2>&1 && ls "$OUT/screenshots"/*.png >/dev/null 2>&1; then
+    python3 "$SDIR/gallery.py" "$OUT/screenshots" >/dev/null 2>&1 \
+      && c_g "gallery → screenshots/screenshots-gallery.html (open it) + screenshots-manifest.json (for Caido plugin)"
+  fi
 else
   c_y "gowitness missing — skip (run install.sh)"
 fi

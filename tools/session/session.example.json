@@ -1,0 +1,24 @@
+{
+  "_comment": "Session-handling macro config. Copy to session.json (gitignored), fill in your OWN test creds, and run: python3 macro.py -c session.json --test. NEVER commit real credentials.",
+
+  "login": {
+    "url": "https://TARGET.example.com/api/login",
+    "method": "POST",
+    "headers": { "Content-Type": "application/json" },
+    "body": { "username": "YOUR_TEST_USER", "password": "YOUR_TEST_PASS" }
+  },
+
+  "extract": {
+    "_comment": "Pick ONE style. from=json uses a dotted path; from=cookie reads a Set-Cookie; from=regex pulls group(1); from=header reads a response header.",
+    "from": "json",
+    "path": "data.accessToken"
+  },
+
+  "protected": {
+    "url": "https://TARGET.example.com/api/me",
+    "method": "GET",
+    "headers": { "Authorization": "Bearer {{token}}" }
+  },
+
+  "success_contains": "\"email\""
+}

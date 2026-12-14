@@ -269,6 +269,23 @@ function injectStyles() {
     .bh-chk{margin-right:10px;color:var(--c-fg-subtle,#9aa);}
     .bh-pl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--c-border,#2a2a35);border-radius:6px;margin-bottom:6px;}
     .bh-pl code{word-break:break-all;font-family:ui-monospace,Menlo,monospace;}
+    .bh-ta{width:100%;min-height:120px;background:var(--c-bg-subtle,#1b1b22);color:var(--c-fg,#e8e8ef);border:1px solid var(--c-border,#2a2a35);border-radius:6px;padding:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px;box-sizing:border-box;resize:vertical;}
+    .bh-btn{cursor:pointer;border:1px solid var(--c-primary,#6ee7b7);background:var(--c-primary,#6ee7b7);color:#0b0b10;border-radius:6px;padding:6px 14px;font-size:13px;font-weight:600;}
+    .bh-btn.sec{background:none;color:var(--c-fg-subtle,#9aa);border-color:var(--c-border,#2a2a35);}
+    .bh-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .bh-out{margin-top:12px;padding:10px;border:1px solid var(--c-border,#2a2a35);border-radius:6px;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;}
+    .bh-diff-add{background:rgba(46,160,67,.25);} .bh-diff-del{background:rgba(248,81,73,.25);}
+    .bh-bars{font-family:ui-monospace,Menlo,monospace;font-size:14px;letter-spacing:1px;word-break:break-all;}
+    .bh-vb{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px;}
+    .bh-vb.STRONG{background:#1a3d2a;color:#6ee7b7;} .bh-vb.OK{background:#2a331a;color:#cae06e;}
+    .bh-vb.WEAK{background:#3d331a;color:#e0b56e;} .bh-vb.CRITICAL{background:#3d1a1a;color:#f87171;}
+    .bh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px;}
+    .bh-shot{border:1px solid var(--c-border,#2a2a35);border-radius:8px;overflow:hidden;text-decoration:none;color:inherit;}
+    .bh-shot img{width:100%;height:140px;object-fit:cover;object-position:top;background:#0d1117;display:block;}
+    .bh-shot .cap{padding:6px 8px;font-size:11px;word-break:break-all;color:var(--c-primary,#6ee7b7);}
+    .bh-card{border:1px solid var(--c-border,#2a2a35);border-radius:6px;padding:8px 10px;margin-bottom:8px;}
+    .bh-card .meta{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;}
+    .bh-tag{font-size:11px;color:var(--c-fg-subtle,#9aa);}
   `;
   document.head.appendChild(el);
 }
@@ -475,6 +492,349 @@ function buildOOB() {
 }
 
 // ---------------------------------------------------------------------------
+// BURP-GAP TAB — Intruder bridge. A browser plugin can't open raw sockets, so
+// the actual sending lives in tools/intruder/intruder.py. This tab helps you
+// mark positions and builds the exact command to run (Sniper/Battering-ram/
+// Pitchfork/Cluster-bomb), optionally routed through Caido's proxy.
+// ---------------------------------------------------------------------------
+function buildIntruderHelp() {
+  const p = document.createElement("div"); p.className = "bh-panel";
+  p.innerHTML =
+    `<p class="bh-note">Wrap each fuzz position in <b>§…§</b> (select text, click <i>Mark</i>). Pick an attack type + payloads, then run the generated command. Sending runs in <code>tools/intruder/intruder.py</code> (browsers can't raw-socket).</p>
+     <textarea class="bh-ta" id="bh-int-req" placeholder="GET /user?id=1 HTTP/1.1&#10;Host: target.com&#10;&#10;">GET /user?id=§1§ HTTP/1.1
+Host: target.com
+
+</textarea>
+     <div class="bh-row" style="margin-top:8px">
+       <button class="bh-btn sec" id="bh-int-mark">Mark selection §…§</button>
+       <label>Attack <select id="bh-int-atk">
+         <option value="sniper">sniper (one position at a time)</option>
+         <option value="battering">battering (same payload, all positions)</option>
+         <option value="pitchfork">pitchfork (set i → position i)</option>
+         <option value="clusterbomb">clusterbomb (every combination)</option>
+       </select></label>
+       <label><input type="checkbox" id="bh-int-caido" checked> through Caido (127.0.0.1:8080)</label>
+     </div>
+     <div class="bh-row"><input id="bh-int-pl" placeholder="payloads, comma-separated e.g. 1,2,3,../etc/passwd" style="flex:1;min-width:240px">
+       <input id="bh-int-match" placeholder='match string e.g. "root:"' style="width:180px"></div>
+     <div class="bh-row"><button class="bh-btn" id="bh-int-go">Build command</button></div>
+     <div class="bh-out" id="bh-int-out" style="display:none"></div>`;
+  const req = p.querySelector("#bh-int-req");
+  p.querySelector("#bh-int-mark").addEventListener("click", () => {
+    const s = req.selectionStart, e = req.selectionEnd;
+    if (s === e) return;
+    const v = req.value;
+    req.value = v.slice(0, s) + "§" + v.slice(s, e) + "§" + v.slice(e);
+  });
+  p.querySelector("#bh-int-go").addEventListener("click", () => {
+    const atk = p.querySelector("#bh-int-atk").value;
+    const pl = p.querySelector("#bh-int-pl").value.trim() || "FUZZ";
+    const match = p.querySelector("#bh-int-match").value.trim();
+    const caido = p.querySelector("#bh-int-caido").checked;
+    const cmd =
+      `# 1) save the marked request:\ncat > req.txt <<'EOF'\n${req.value.replace(/\s+$/, "")}\nEOF\n\n` +
+      `# 2) run the attack:\npython3 tools/intruder/intruder.py -r req.txt -a ${atk} -p ${JSON.stringify(pl)}` +
+      (caido ? " --proxy 127.0.0.1:8080" : "") +
+      (match ? ` --match ${JSON.stringify(match)}` : "");
+    const out = p.querySelector("#bh-int-out");
+    out.style.display = "block";
+    out.innerHTML = `<div class="bh-row"><button class="bh-copy" id="bh-int-copy">Copy</button></div><div>${esc(cmd)}</div>`;
+    out.querySelector("#bh-int-copy").addEventListener("click", (ev) => copyText(cmd, ev.target));
+  });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// BURP-GAP TAB — Comparer. Paste two blobs (requests/responses) and get a
+// line-level diff, like Burp's Comparer. Pure JS LCS, no network.
+// ---------------------------------------------------------------------------
+function lcsDiff(a, b) {
+  // classic LCS over lines → list of {t:' '|'-'|'+', line}
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+  for (let i = m - 1; i >= 0; i--)
+    for (let j = n - 1; j >= 0; j--)
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) { out.push({ t: " ", line: a[i] }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ t: "-", line: a[i] }); i++; }
+    else { out.push({ t: "+", line: b[j] }); j++; }
+  }
+  while (i < m) out.push({ t: "-", line: a[i++] });
+  while (j < n) out.push({ t: "+", line: b[j++] });
+  return out;
+}
+function buildComparer() {
+  const p = document.createElement("div"); p.className = "bh-panel";
+  p.innerHTML =
+    `<p class="bh-note">Diff two requests or responses line by line — spot what one extra header, cookie or param changed. <span class="bh-diff-del">red</span> = only in A, <span class="bh-diff-add">green</span> = only in B.</p>
+     <div class="bh-cols">
+       <textarea class="bh-ta" id="bh-cmp-a" placeholder="Paste A (e.g. the baseline request/response)…"></textarea>
+       <textarea class="bh-ta" id="bh-cmp-b" placeholder="Paste B (e.g. the modified one)…"></textarea>
+     </div>
+     <div class="bh-row" style="margin-top:10px"><button class="bh-btn" id="bh-cmp-go">Compare</button></div>
+     <div class="bh-out" id="bh-cmp-out" style="display:none"></div>`;
+  p.querySelector("#bh-cmp-go").addEventListener("click", () => {
+    const a = p.querySelector("#bh-cmp-a").value.split("\n");
+    const b = p.querySelector("#bh-cmp-b").value.split("\n");
+    const diff = lcsDiff(a, b);
+    const out = p.querySelector("#bh-cmp-out");
+    out.style.display = "block";
+    const same = diff.filter((d) => d.t === " ").length;
+    out.innerHTML =
+      `<div class="bh-note">${same} identical lines · ${diff.length - same} differing</div>` +
+      diff.map((d) => {
+        const cls = d.t === "-" ? "bh-diff-del" : d.t === "+" ? "bh-diff-add" : "";
+        return `<div class="${cls}">${esc(d.t + " " + d.line)}</div>`;
+      }).join("");
+  });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// BURP-GAP TAB — PoC generator. Two builders:
+//   CSRF: paste a state-changing request → auto-submitting HTML form / fetch.
+//   Clickjacking: a target URL → iframe-overlay PoC + the header that blocks it.
+// ---------------------------------------------------------------------------
+function parseRawRequest(raw) {
+  // returns {method, url, headers{}, body} from a pasted raw HTTP request
+  const lines = raw.replace(/\r/g, "").split("\n");
+  const first = (lines.shift() || "").trim();
+  const mm = first.match(/^(\w+)\s+(\S+)\s+HTTP/i) || first.match(/^(\w+)\s+(\S+)/);
+  const method = mm ? mm[1].toUpperCase() : "POST";
+  let path = mm ? mm[2] : "/";
+  const headers = {}; let i = 0;
+  for (; i < lines.length; i++) {
+    if (!lines[i].trim()) { i++; break; }
+    const idx = lines[i].indexOf(":");
+    if (idx > 0) headers[lines[i].slice(0, idx).trim()] = lines[i].slice(idx + 1).trim();
+  }
+  const body = lines.slice(i).join("\n").trim();
+  let url = path;
+  if (!/^https?:/i.test(path) && headers.Host) url = "https://" + headers.Host + path;
+  return { method, url, headers, body };
+}
+function buildPoc() {
+  const p = document.createElement("div"); p.className = "bh-panel";
+  p.innerHTML =
+    `<p class="bh-note">Generate ready-to-host proof-of-concept HTML. Host the output on your own page and (for CSRF) open it while logged into the target — if the action fires, it's vulnerable.</p>
+     <div class="bh-tabs" style="margin-bottom:12px">
+       <button class="bh-tab active" data-poc="csrf">CSRF PoC</button>
+       <button class="bh-tab" data-poc="click">Clickjacking PoC</button>
+     </div>
+     <div id="bh-poc-csrf">
+       <p class="bh-note">Paste the raw state-changing request (from Caido → right-click → Copy):</p>
+       <textarea class="bh-ta" id="bh-poc-req" placeholder="POST /account/email HTTP/1.1&#10;Host: target.com&#10;Content-Type: application/x-www-form-urlencoded&#10;&#10;email=attacker@evil.com"></textarea>
+       <div class="bh-row" style="margin-top:10px"><button class="bh-btn" id="bh-poc-gen">Generate CSRF PoC</button></div>
+     </div>
+     <div id="bh-poc-click" style="display:none">
+       <div class="bh-row"><label>Target URL <input id="bh-poc-url" placeholder="https://target.com/account" style="width:320px"></label>
+       <button class="bh-btn" id="bh-poc-cgen">Generate</button></div>
+     </div>
+     <div class="bh-out" id="bh-poc-out" style="display:none"></div>`;
+  // sub-tab switching
+  p.querySelectorAll("[data-poc]").forEach((b) => b.addEventListener("click", () => {
+    p.querySelectorAll("[data-poc]").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    p.querySelector("#bh-poc-csrf").style.display = b.dataset.poc === "csrf" ? "block" : "none";
+    p.querySelector("#bh-poc-click").style.display = b.dataset.poc === "click" ? "block" : "none";
+  }));
+  const out = p.querySelector("#bh-poc-out");
+  function show(html) {
+    out.style.display = "block";
+    out.innerHTML = `<div class="bh-row"><button class="bh-copy" id="bh-poc-copy">Copy HTML</button></div><div id="bh-poc-code">${esc(html)}</div>`;
+    out.querySelector("#bh-poc-copy").addEventListener("click", (e) => copyText(html, e.target));
+  }
+  p.querySelector("#bh-poc-gen").addEventListener("click", () => {
+    const r = parseRawRequest(p.querySelector("#bh-poc-req").value);
+    if (!r.url) { show("Could not parse the request — include the request line and Host header."); return; }
+    const ct = (r.headers["Content-Type"] || r.headers["content-type"] || "").toLowerCase();
+    let html;
+    if (ct.includes("json")) {
+      // JSON body can't be sent by an HTML form cross-site; use fetch (needs CORS/credentials to actually land — note it)
+      html =
+`<!-- CSRF PoC (JSON body). NOTE: browsers send this with credentials only if
+     the target's CORS policy allows it; a true CSRF needs a simple content-type.
+     If the endpoint accepts text/plain, this often works. -->
+<html><body><script>
+fetch(${JSON.stringify(r.url)}, {
+  method: ${JSON.stringify(r.method)},
+  credentials: "include",
+  headers: { "Content-Type": "text/plain" },
+  body: ${JSON.stringify(r.body)}
+});
+</script></body></html>`;
+    } else {
+      // form-urlencoded → classic auto-submitting form
+      const fields = r.body.split("&").filter(Boolean).map((kv) => {
+        const eq = kv.indexOf("="); const k = decodeURIComponent(kv.slice(0, eq));
+        const v = decodeURIComponent(kv.slice(eq + 1));
+        return `    <input type="hidden" name="${esc(k)}" value="${esc(v)}">`;
+      }).join("\n");
+      html =
+`<!-- CSRF PoC — host this and open it while logged into the target. -->
+<html><body onload="document.forms[0].submit()">
+  <form action="${esc(r.url)}" method="${esc(r.method)}">
+${fields}
+  </form>
+</body></html>`;
+    }
+    show(html);
+  });
+  p.querySelector("#bh-poc-cgen").addEventListener("click", () => {
+    const u = p.querySelector("#bh-poc-url").value.trim() || "https://target.com";
+    const html =
+`<!-- Clickjacking PoC — if the target renders inside this iframe, it lacks
+     X-Frame-Options / CSP frame-ancestors and is clickjackable.
+     Line up the decoy button over a real action to prove impact. -->
+<html><head><style>
+  iframe{position:absolute;top:0;left:0;width:100%;height:800px;opacity:0.5;z-index:2}
+  .decoy{position:absolute;top:300px;left:300px;z-index:1;font-size:22px}
+</style></head><body>
+  <div class="decoy">Click here to win!</div>
+  <iframe src="${esc(u)}"></iframe>
+</body></html>
+<!-- FIX: send  X-Frame-Options: DENY  (or CSP: frame-ancestors 'none') -->`;
+    show(html);
+  });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// BURP-GAP TAB — Sequencer. Paste captured tokens (one per line) and get a
+// per-position entropy read + verdict. Browser port of tools/sequencer.
+// ---------------------------------------------------------------------------
+function buildSequencer() {
+  const p = document.createElement("div"); p.className = "bh-panel";
+  p.innerHTML =
+    `<p class="bh-note">Paste captured tokens (session cookies, reset tokens…), one per line, to test randomness. Weak tokens = account takeover. 100+ samples give a real read. Full version: <code>tools/sequencer</code>.</p>
+     <textarea class="bh-ta" id="bh-seq-in" placeholder="paste one token per line…"></textarea>
+     <div class="bh-row" style="margin-top:10px"><button class="bh-btn" id="bh-seq-go">Analyze</button></div>
+     <div class="bh-out" id="bh-seq-out" style="display:none"></div>`;
+  function shannon(freq, total) {
+    let h = 0; for (const c of Object.values(freq)) if (c) { const q = c / total; h -= q * Math.log2(q); } return h;
+  }
+  p.querySelector("#bh-seq-go").addEventListener("click", () => {
+    const toks = p.querySelector("#bh-seq-in").value.split("\n").map((t) => t.trim()).filter(Boolean);
+    const out = p.querySelector("#bh-seq-out");
+    out.style.display = "block";
+    if (toks.length < 2) { out.innerHTML = '<span class="bh-vb CRITICAL">need ≥2 tokens</span>'; return; }
+    const maxlen = Math.max(...toks.map((t) => t.length));
+    let total = 0, fixed = 0, bars = "";
+    for (let i = 0; i < maxlen; i++) {
+      const col = toks.filter((t) => t.length > i).map((t) => t[i]);
+      const freq = {}; col.forEach((c) => (freq[c] = (freq[c] || 0) + 1));
+      const h = shannon(freq, col.length); total += h;
+      const distinct = Object.keys(freq).length;
+      if (distinct === 1) { fixed++; bars += "."; }
+      else bars += h > 4 ? "#" : h > 2 ? "+" : "-";
+    }
+    const dups = toks.length - new Set(toks).size;
+    const bits = total;
+    const v = bits >= 128 ? "STRONG" : bits >= 64 ? "OK" : bits >= 32 ? "WEAK" : "CRITICAL";
+    out.innerHTML =
+      `<div>verdict: <span class="bh-vb ${v}">${v}</span> &nbsp; <b>${bits.toFixed(1)} bits</b> over ${toks.length} samples</div>
+       <div class="bh-note">fixed positions: ${fixed} &nbsp;·&nbsp; duplicate tokens: ${dups}${dups ? " ⚠️ repeats = predictable" : ""}</div>
+       <div class="bh-bars">${esc(bars)}</div>
+       <div class="bh-note">legend: '.'=fixed  '-'=low  '+'=mid  '#'=high. Low/fixed columns are the weak spots (counters, timestamps, prefixes).</div>`;
+  });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// BURP-GAP TAB — Organizer. Stash interesting requests/notes for later, like
+// Burp's Organizer. Persists in localStorage (this browser only).
+// ---------------------------------------------------------------------------
+const ORG_KEY = "mycaido.organizer";
+function orgLoad() { try { return JSON.parse(localStorage.getItem(ORG_KEY)) || []; } catch (e) { return []; } }
+function orgSave(items) { try { localStorage.setItem(ORG_KEY, JSON.stringify(items)); } catch (e) {} }
+function buildOrganizer() {
+  const p = document.createElement("div"); p.className = "bh-panel";
+  p.innerHTML =
+    `<p class="bh-note">Stash requests, endpoints or notes to revisit — your personal to-test list. Saved in this browser only.</p>
+     <div class="bh-row">
+       <input id="bh-org-name" placeholder="label (e.g. 'IDOR on /api/order')" style="flex:1;min-width:200px">
+       <input id="bh-org-tag" placeholder="tag (idor, xss…)" style="width:140px">
+     </div>
+     <textarea class="bh-ta" id="bh-org-body" placeholder="paste the request / URL / note…" style="min-height:80px"></textarea>
+     <div class="bh-row" style="margin-top:8px"><button class="bh-btn" id="bh-org-add">Stash it</button></div>
+     <div id="bh-org-list" style="margin-top:14px"></div>`;
+  const list = p.querySelector("#bh-org-list");
+  function render() {
+    const items = orgLoad();
+    if (!items.length) { list.innerHTML = '<p class="bh-note">Nothing stashed yet.</p>'; return; }
+    list.innerHTML = items.map((it, idx) =>
+      `<div class="bh-card">
+         <div class="meta"><b>${esc(it.name || "(untitled)")}</b>
+           <span><span class="bh-tag">${esc(it.tag || "")}</span>
+           <button class="bh-copy" data-copy="${idx}">copy</button>
+           <button class="bh-copy" data-del="${idx}">✕</button></span></div>
+         <div class="bh-lines" style="padding:6px 0">${esc(it.body || "")}</div>
+       </div>`).join("");
+    list.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+      const items = orgLoad(); items.splice(+b.dataset.del, 1); orgSave(items); render();
+    }));
+    list.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => {
+      copyText(orgLoad()[+b.dataset.copy].body || "", b);
+    }));
+  }
+  p.querySelector("#bh-org-add").addEventListener("click", () => {
+    const name = p.querySelector("#bh-org-name").value.trim();
+    const tag = p.querySelector("#bh-org-tag").value.trim();
+    const body = p.querySelector("#bh-org-body").value.trim();
+    if (!name && !body) return;
+    const items = orgLoad(); items.unshift({ name, tag, body, ts: Date.now() }); orgSave(items);
+    p.querySelector("#bh-org-name").value = ""; p.querySelector("#bh-org-tag").value = ""; p.querySelector("#bh-org-body").value = "";
+    render();
+  });
+  render();
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// BURP-GAP TAB — Screenshots. Loads the manifest that tools/recon/gallery.py
+// produces from gowitness output and shows a host→screenshot grid INSIDE
+// Caido. Serve the screenshots folder on localhost, then paste the manifest URL.
+// ---------------------------------------------------------------------------
+function buildScreenshots() {
+  const p = document.createElement("div"); p.className = "bh-panel";
+  p.innerHTML =
+    `<p class="bh-note">Visual recon inside Caido. Run <code>./tools/recon/recon.sh target --caido</code> (gowitness + gallery.py), serve the folder — <code>cd &lt;recon&gt;/screenshots && python3 -m http.server 8899</code> — then load the manifest below.</p>
+     <div class="bh-row">
+       <input id="bh-ss-url" value="http://127.0.0.1:8899/screenshots-manifest.json" style="flex:1;min-width:260px">
+       <button class="bh-btn" id="bh-ss-go">Load</button>
+       <input id="bh-ss-q" placeholder="filter hosts…" style="width:160px">
+     </div>
+     <div id="bh-ss-grid" class="bh-grid"></div>`;
+  const grid = p.querySelector("#bh-ss-grid");
+  let shots = [];
+  function draw(filter) {
+    const t = (filter || "").toLowerCase();
+    grid.innerHTML = shots.filter((s) => !t || (s.host || "").toLowerCase().includes(t))
+      .map((s) => `<a class="bh-shot" href="${esc(s.url || s.host)}" target="_blank">
+         <img loading="lazy" src="${esc(s.base + s.file)}" alt="${esc(s.host)}">
+         <div class="cap">${esc(s.host)}</div></a>`).join("")
+      || '<p class="bh-note">No screenshots match.</p>';
+  }
+  p.querySelector("#bh-ss-go").addEventListener("click", async () => {
+    const url = p.querySelector("#bh-ss-url").value.trim();
+    const base = url.replace(/[^/]*$/, "");  // dir the manifest lives in
+    grid.innerHTML = '<p class="bh-note">Loading…</p>';
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      shots = data.map((d) => ({ ...d, base }));
+      draw("");
+    } catch (e) {
+      grid.innerHTML = `<p class="bh-note">Could not load the manifest (${esc(String(e))}). Is the folder being served on that URL?</p>`;
+    }
+  });
+  p.querySelector("#bh-ss-q").addEventListener("input", (e) => draw(e.target.value));
+  return p;
+}
+
+// ---------------------------------------------------------------------------
 // ENTRYPOINT: Caido calls init(sdk) when the plugin loads.
 // ---------------------------------------------------------------------------
 export function init(sdk) {
@@ -491,6 +851,12 @@ export function init(sdk) {
     Payloads: buildPayloads(),
     "Payload Engine": buildPayloadEngine(),
     OOB: buildOOB(),
+    Intruder: buildIntruderHelp(),
+    Comparer: buildComparer(),
+    "PoC Gen": buildPoc(),
+    Sequencer: buildSequencer(),
+    Screenshots: buildScreenshots(),
+    Organizer: buildOrganizer(),
     Methodology: buildMethodology(),
     HTTPQL: buildHttpql()
   };

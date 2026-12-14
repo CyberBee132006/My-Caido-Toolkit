@@ -23,3 +23,12 @@ notes-local/
 .env*
 collab-secrets.txt
 targets-private.txt
+
+# Recon output + local session creds
+recon-*/
+tools/session/session.json
+*.local.json
+
+# Python bytecode
+__pycache__/
+*.pyc
