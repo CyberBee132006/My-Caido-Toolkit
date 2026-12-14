@@ -85,7 +85,7 @@
       }
     ]
   },
-  "id": "2225fd4d-842f-4d01-b888-6db5830b2c5c",
+  "id": "da39434d-f22f-5328-83dc-db4bdcb3411f",
   "kind": "active",
   "name": "Local/Remote File Inclusion (LFI / RFI) Prober"
 }

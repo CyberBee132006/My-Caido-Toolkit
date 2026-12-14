@@ -868,6 +868,22 @@
     },
     {
       "kind": "active",
+      "name": "endpoint-probe-planner",
+      "title": "Endpoint Classifier & Probe Planner",
+      "summary": "Right-click any request and this looks at the method, path, params, body",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/endpoint-probe-planner.js"
+    },
+    {
+      "kind": "active",
+      "name": "graphql-batching-prober",
+      "title": "GraphQL Batching & Alias Abuse Prober",
+      "summary": "GraphQL endpoints that look rate-limited at the HTTP layer are often NOT",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/graphql-batching-prober.js"
+    },
+    {
+      "kind": "active",
       "name": "graphql-introspection-prober",
       "title": "GraphQL Introspection Prober",
       "summary": "Sends a full introspection query to the selected (GraphQL) endpoint. If the",

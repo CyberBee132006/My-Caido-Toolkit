@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  /* Compact GfG-ish light theme matching the toolkit site. */
+  body { font: 13px/1.5 -apple-system, Segoe UI, Roboto, sans-serif; width: 380px;
+         margin: 0; padding: 12px; color: #1b1b1b; background: #fff; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: #2f8d46; }
+  .muted { color: #666; font-size: 12px; }
+  .sec { margin: 10px 0 4px; font-weight: 600; font-size: 12px; text-transform: uppercase;
+         letter-spacing: .04em; color: #2f8d46; }
+  ul { margin: 2px 0; padding-left: 16px; max-height: 120px; overflow: auto; }
+  li { word-break: break-all; }
+  .secret { color: #b00020; }
+  .pill { display: inline-block; background: #eaf6ec; border: 1px solid #cde9d3;
+          border-radius: 10px; padding: 1px 8px; margin: 2px; font-size: 11px; }
+  button { background: #2f8d46; color: #fff; border: 0; border-radius: 6px;
+           padding: 6px 10px; cursor: pointer; font-size: 12px; margin: 6px 6px 0 0; }
+  button.sec2 { background: #eee; color: #222; }
+  #copied { color: #2f8d46; font-size: 12px; display: none; margin-left: 6px; }
+  .warn { background: #fff4e5; border: 1px solid #ffd8a8; border-radius: 6px;
+          padding: 6px 8px; font-size: 11px; color: #7a4100; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>BugHunter Recon</h1>
+  <div class="muted" id="origin">Scanning…</div>
+
+  <div class="sec">Tech</div>
+  <div id="tech"></div>
+
+  <div class="sec" id="secrets-h">Secrets</div>
+  <ul id="secrets"></ul>
+
+  <div class="sec">Interesting params</div>
+  <div id="params"></div>
+
+  <div class="sec">Endpoints <span class="muted" id="epcount"></span></div>
+  <ul id="endpoints"></ul>
+
+  <div>
+    <button id="copy-scope">Copy origin for Caido scope</button>
+    <button id="copy-endpoints" class="sec2">Copy endpoints</button>
+    <span id="copied">copied!</span>
+  </div>
+  <div class="warn">Authorized testing only. Passive — reads the current page only, sends no requests.</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

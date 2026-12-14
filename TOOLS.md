@@ -79,6 +79,41 @@ open recon-example.com-*/screenshots/screenshots-gallery.html
 
 # 11. test a chatbot/LLM (capture the chat request, mark the message with §…§)
 python3 tools/llm/llmtest.py -r chat.txt --proxy 127.0.0.1:8080 --report llm-report.md
+
+# 12. access-control matrix — replay every request as admin/user/other/unauth (IDOR/BOLA/privesc)
+python3 tools/authmatrix/authmatrix.py --requests ./reqs --roles tools/authmatrix/roles.json \
+        --proxy 127.0.0.1:8080 --report authmatrix-report.md
+
+# 13. rank requests by bug-likelihood (attack the top 5%, skip the noise)
+python3 tools/triage/score_requests.py --requests ./reqs --top 40 --report triage.md
+
+# 14. diff recon runs to find NEW attack surface (untested = where fresh bugs are)
+python3 tools/recon/diff_watch.py --old recon-baselines/t --new recon-t-latest --report changes.md
+
+# 15. merge confirmed findings into one living engagement report (dedup + severity rollup)
+python3 tools/report/merge_findings.py findings/*.json --target acme.com --out report.md
+
+# 16. turn a confirmed finding into a ready PoC (curl / python / HTML)
+python3 tools/exploit/exploit_builder.py --request req.txt --class csrf --out poc.html
+
+# 17. mutate one payload into dozens of WAF-evasion variants
+python3 tools/payload-engine/mutate.py "<script>alert(1)</script>" | sort -u > variants.txt
+
+# 18. ping Slack/Discord/Telegram when something fires (wire into scans/OOB)
+echo "blind SSRF hit!" | python3 tools/notify/notify.py --webhook "$WEBHOOK" --title "OOB"
 ```
+
+## Drive Caido conversationally (MCP)
+Connect an AI assistant to your running Caido (read traffic/findings/scope, send
+Replay, create findings) via the community caido-mcp-server:
+```bash
+./tools/mcp/setup-caido-mcp.sh      # build + print the client config
+```
+See `tools/mcp/README.md`. Authorized targets only; keep write tools on manual approval.
+
+## Browse-time recon (Chrome extension)
+`extension/` is an unpacked MV3 extension that passively flags tech, secrets,
+endpoints and interesting params on pages you visit, and copies the origin into a
+Caido scope. Load it via `chrome://extensions` → Load unpacked. See `extension/README.md`.
 
 Each folder has its own README with full options.

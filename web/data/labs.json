@@ -1,88 +1,293 @@
 {
-  "_comment": "Interactive labs: each vuln class maps to free hands-on labs plus the toolkit piece to practise with. Edit freely — add labs or classes.",
+  "_comment": "Interactive labs: each vuln class maps to free hands-on labs plus the toolkit piece to practise with. Edit freely \u2014 add labs or classes.",
   "labs": [
-    { "class": "XSS", "tool": "Payload Engine (xss) + active/xss-* workflows",
+    {
+      "class": "XSS",
+      "tool": "Payload Engine (xss) + active/xss-* workflows",
       "links": [
-        { "name": "PortSwigger — Cross-site scripting", "url": "https://portswigger.net/web-security/cross-site-scripting" },
-        { "name": "OWASP Juice Shop — XSS challenges", "url": "https://pwning.owasp-juice.shop/companion-guide/latest/part2/xss.html" },
-        { "name": "Google XSS Game", "url": "https://xss-game.appspot.com/" }
-      ] },
-    { "class": "SQL Injection", "tool": "Payload Engine (sqli) + active/sqli-prober",
+        {
+          "name": "PortSwigger \u2014 Cross-site scripting",
+          "url": "https://portswigger.net/web-security/cross-site-scripting"
+        },
+        {
+          "name": "OWASP Juice Shop \u2014 XSS challenges",
+          "url": "https://pwning.owasp-juice.shop/companion-guide/latest/part2/xss.html"
+        },
+        {
+          "name": "Google XSS Game",
+          "url": "https://xss-game.appspot.com/"
+        }
+      ]
+    },
+    {
+      "class": "SQL Injection",
+      "tool": "Payload Engine (sqli) + active/sqli-prober",
       "links": [
-        { "name": "PortSwigger — SQL injection", "url": "https://portswigger.net/web-security/sql-injection" },
-        { "name": "OWASP Juice Shop — Injection", "url": "https://pwning.owasp-juice.shop/companion-guide/latest/part2/injection.html" }
-      ] },
-    { "class": "SSRF", "tool": "OOB helper (blind) + active/ssrf-prober",
+        {
+          "name": "PortSwigger \u2014 SQL injection",
+          "url": "https://portswigger.net/web-security/sql-injection"
+        },
+        {
+          "name": "OWASP Juice Shop \u2014 Injection",
+          "url": "https://pwning.owasp-juice.shop/companion-guide/latest/part2/injection.html"
+        }
+      ]
+    },
+    {
+      "class": "SSRF",
+      "tool": "OOB helper (blind) + active/ssrf-prober",
       "links": [
-        { "name": "PortSwigger — SSRF", "url": "https://portswigger.net/web-security/ssrf" }
-      ] },
-    { "class": "IDOR / BOLA", "tool": "active/idor-bola-prober + manual",
+        {
+          "name": "PortSwigger \u2014 SSRF",
+          "url": "https://portswigger.net/web-security/ssrf"
+        }
+      ]
+    },
+    {
+      "class": "IDOR / BOLA",
+      "tool": "active/idor-bola-prober + manual",
       "links": [
-        { "name": "PortSwigger — Access control & IDOR", "url": "https://portswigger.net/web-security/access-control" },
-        { "name": "OWASP Juice Shop — Broken Access Control", "url": "https://pwning.owasp-juice.shop/companion-guide/latest/part2/broken-access-control.html" }
-      ] },
-    { "class": "SSTI", "tool": "Payload Engine (ssti) + templates/ssti-detect",
+        {
+          "name": "PortSwigger \u2014 Access control & IDOR",
+          "url": "https://portswigger.net/web-security/access-control"
+        },
+        {
+          "name": "OWASP Juice Shop \u2014 Broken Access Control",
+          "url": "https://pwning.owasp-juice.shop/companion-guide/latest/part2/broken-access-control.html"
+        }
+      ]
+    },
+    {
+      "class": "SSTI",
+      "tool": "Payload Engine (ssti) + templates/ssti-detect",
       "links": [
-        { "name": "PortSwigger — Server-side template injection", "url": "https://portswigger.net/web-security/server-side-template-injection" }
-      ] },
-    { "class": "File Inclusion / Traversal", "tool": "Payload Engine (lfi) + active/path-traversal-prober",
+        {
+          "name": "PortSwigger \u2014 Server-side template injection",
+          "url": "https://portswigger.net/web-security/server-side-template-injection"
+        }
+      ]
+    },
+    {
+      "class": "File Inclusion / Traversal",
+      "tool": "Payload Engine (lfi) + active/path-traversal-prober",
       "links": [
-        { "name": "PortSwigger — Path traversal", "url": "https://portswigger.net/web-security/file-path-traversal" }
-      ] },
-    { "class": "XXE", "tool": "OOB helper (xxe) + active/xxe-prober",
+        {
+          "name": "PortSwigger \u2014 Path traversal",
+          "url": "https://portswigger.net/web-security/file-path-traversal"
+        }
+      ]
+    },
+    {
+      "class": "XXE",
+      "tool": "OOB helper (xxe) + active/xxe-prober",
       "links": [
-        { "name": "PortSwigger — XXE injection", "url": "https://portswigger.net/web-security/xxe" }
-      ] },
-    { "class": "Authentication", "tool": "Checklist (Auth) + active/auth-bypass-prober",
+        {
+          "name": "PortSwigger \u2014 XXE injection",
+          "url": "https://portswigger.net/web-security/xxe"
+        }
+      ]
+    },
+    {
+      "class": "Authentication",
+      "tool": "Checklist (Auth) + active/auth-bypass-prober",
       "links": [
-        { "name": "PortSwigger — Authentication", "url": "https://portswigger.net/web-security/authentication" }
-      ] },
-    { "class": "JWT", "tool": "convert/jwt helpers + active/jwt-alg-none-prober",
+        {
+          "name": "PortSwigger \u2014 Authentication",
+          "url": "https://portswigger.net/web-security/authentication"
+        }
+      ]
+    },
+    {
+      "class": "JWT",
+      "tool": "convert/jwt helpers + active/jwt-alg-none-prober",
       "links": [
-        { "name": "PortSwigger — JWT attacks", "url": "https://portswigger.net/web-security/jwt" }
-      ] },
-    { "class": "OAuth / SSO", "tool": "Checklist (OAuth) + explainer",
+        {
+          "name": "PortSwigger \u2014 JWT attacks",
+          "url": "https://portswigger.net/web-security/jwt"
+        }
+      ]
+    },
+    {
+      "class": "OAuth / SSO",
+      "tool": "Checklist (OAuth) + explainer",
       "links": [
-        { "name": "PortSwigger — OAuth authentication", "url": "https://portswigger.net/web-security/oauth" }
-      ] },
-    { "class": "CORS", "tool": "templates/cors-misconfig + active/cors-prober",
+        {
+          "name": "PortSwigger \u2014 OAuth authentication",
+          "url": "https://portswigger.net/web-security/oauth"
+        }
+      ]
+    },
+    {
+      "class": "CORS",
+      "tool": "templates/cors-misconfig + active/cors-prober",
       "links": [
-        { "name": "PortSwigger — CORS", "url": "https://portswigger.net/web-security/cors" }
-      ] },
-    { "class": "Request Smuggling", "tool": "explainer + manual (Caido)",
+        {
+          "name": "PortSwigger \u2014 CORS",
+          "url": "https://portswigger.net/web-security/cors"
+        }
+      ]
+    },
+    {
+      "class": "Request Smuggling",
+      "tool": "explainer + manual (Caido)",
       "links": [
-        { "name": "PortSwigger — HTTP request smuggling", "url": "https://portswigger.net/web-security/request-smuggling" }
-      ] },
-    { "class": "Web Cache Poisoning", "tool": "active/web-cache-poisoning-prober",
+        {
+          "name": "PortSwigger \u2014 HTTP request smuggling",
+          "url": "https://portswigger.net/web-security/request-smuggling"
+        }
+      ]
+    },
+    {
+      "class": "Web Cache Poisoning",
+      "tool": "active/web-cache-poisoning-prober",
       "links": [
-        { "name": "PortSwigger — Web cache poisoning", "url": "https://portswigger.net/web-security/web-cache-poisoning" }
-      ] },
-    { "class": "GraphQL", "tool": "active/graphql-introspection-prober",
+        {
+          "name": "PortSwigger \u2014 Web cache poisoning",
+          "url": "https://portswigger.net/web-security/web-cache-poisoning"
+        }
+      ]
+    },
+    {
+      "class": "GraphQL",
+      "tool": "active/graphql-introspection-prober",
       "links": [
-        { "name": "PortSwigger — GraphQL API vulnerabilities", "url": "https://portswigger.net/web-security/graphql" }
-      ] },
-    { "class": "Deserialization", "tool": "explainer + payloads/deserialization",
+        {
+          "name": "PortSwigger \u2014 GraphQL API vulnerabilities",
+          "url": "https://portswigger.net/web-security/graphql"
+        }
+      ]
+    },
+    {
+      "class": "Deserialization",
+      "tool": "explainer + payloads/deserialization",
       "links": [
-        { "name": "PortSwigger — Insecure deserialization", "url": "https://portswigger.net/web-security/deserialization" }
-      ] },
-    { "class": "Prototype Pollution", "tool": "payloads/prototype-pollution + explainer",
+        {
+          "name": "PortSwigger \u2014 Insecure deserialization",
+          "url": "https://portswigger.net/web-security/deserialization"
+        }
+      ]
+    },
+    {
+      "class": "Prototype Pollution",
+      "tool": "payloads/prototype-pollution + explainer",
       "links": [
-        { "name": "PortSwigger — Prototype pollution", "url": "https://portswigger.net/web-security/prototype-pollution" }
-      ] },
-    { "class": "Business Logic", "tool": "Checklist (Business logic) + manual",
+        {
+          "name": "PortSwigger \u2014 Prototype pollution",
+          "url": "https://portswigger.net/web-security/prototype-pollution"
+        }
+      ]
+    },
+    {
+      "class": "Business Logic",
+      "tool": "Checklist (Business logic) + manual",
       "links": [
-        { "name": "PortSwigger — Business logic vulnerabilities", "url": "https://portswigger.net/web-security/logic-flaws" }
-      ] },
-    { "class": "Race Conditions", "tool": "active/race-condition-prober + explainer",
+        {
+          "name": "PortSwigger \u2014 Business logic vulnerabilities",
+          "url": "https://portswigger.net/web-security/logic-flaws"
+        }
+      ]
+    },
+    {
+      "class": "Race Conditions",
+      "tool": "active/race-condition-prober + explainer",
       "links": [
-        { "name": "PortSwigger — Race conditions", "url": "https://portswigger.net/web-security/race-conditions" }
-      ] },
-    { "class": "All-in-one lab", "tool": "the whole toolkit end-to-end",
+        {
+          "name": "PortSwigger \u2014 Race conditions",
+          "url": "https://portswigger.net/web-security/race-conditions"
+        }
+      ]
+    },
+    {
+      "class": "Access Control / Privilege Escalation",
+      "tool": "authmatrix.py (roles matrix) + endpoint-probe-planner",
       "links": [
-        { "name": "OWASP Juice Shop (self-host)", "url": "https://owasp.org/www-project-juice-shop/" },
-        { "name": "DVWA", "url": "https://github.com/digininja/DVWA" },
-        { "name": "TryHackMe", "url": "https://tryhackme.com/" },
-        { "name": "VulnHub", "url": "https://www.vulnhub.com/" }
-      ] }
+        {
+          "name": "PortSwigger \u2014 Access control",
+          "url": "https://portswigger.net/web-security/access-control"
+        },
+        {
+          "name": "OWASP \u2014 Broken Access Control",
+          "url": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+        }
+      ]
+    },
+    {
+      "class": "Command Injection",
+      "tool": "active/command-injection prober + Payload Engine",
+      "links": [
+        {
+          "name": "PortSwigger \u2014 OS command injection",
+          "url": "https://portswigger.net/web-security/os-command-injection"
+        },
+        {
+          "name": "OWASP Juice Shop \u2014 injection",
+          "url": "https://pwning.owasp-juice.shop/companion-guide/latest/part2/injection.html"
+        }
+      ]
+    },
+    {
+      "class": "Open Redirect",
+      "tool": "active/open-redirect prober + Payload Engine (open-redirect)",
+      "links": [
+        {
+          "name": "PortSwigger \u2014 OAuth (redirect abuse)",
+          "url": "https://portswigger.net/web-security/oauth"
+        },
+        {
+          "name": "OWASP \u2014 Unvalidated Redirects",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+        }
+      ]
+    },
+    {
+      "class": "CSRF",
+      "tool": "active/csrf-token-check prober + exploit_builder.py (csrf PoC)",
+      "links": [
+        {
+          "name": "PortSwigger \u2014 CSRF",
+          "url": "https://portswigger.net/web-security/csrf"
+        },
+        {
+          "name": "OWASP \u2014 CSRF Cheat Sheet",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+        }
+      ]
+    },
+    {
+      "class": "LLM / AI apps",
+      "tool": "llmtest.py + payloads/llm + LLM Prompt-Injection workflow",
+      "links": [
+        {
+          "name": "PortSwigger \u2014 Web LLM attacks",
+          "url": "https://portswigger.net/web-security/llm-attacks"
+        },
+        {
+          "name": "OWASP \u2014 LLM Top 10",
+          "url": "https://genai.owasp.org/llm-top-10/"
+        }
+      ]
+    },
+    {
+      "class": "All-in-one lab",
+      "tool": "the whole toolkit end-to-end",
+      "links": [
+        {
+          "name": "OWASP Juice Shop (self-host)",
+          "url": "https://owasp.org/www-project-juice-shop/"
+        },
+        {
+          "name": "DVWA",
+          "url": "https://github.com/digininja/DVWA"
+        },
+        {
+          "name": "TryHackMe",
+          "url": "https://tryhackme.com/"
+        },
+        {
+          "name": "VulnHub",
+          "url": "https://www.vulnhub.com/"
+        }
+      ]
+    }
   ]
 }

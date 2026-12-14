@@ -193,7 +193,10 @@ def build():
                 "description": desc,
                 "edition": 2,
                 "graph": GRAPHS[kind](code),
-                "id": str(uuid.uuid4()),
+                # Deterministic id derived from kind+name (uuid5) so regenerating
+                # only changes files whose content actually changed — no churn, and
+                # re-importing is stable. uuid4() would re-roll every id every run.
+                "id": str(uuid.uuid5(uuid.NAMESPACE_URL, "caido-wf/" + kind + "/" + name)),
                 "kind": kind,
                 "name": name,
             }

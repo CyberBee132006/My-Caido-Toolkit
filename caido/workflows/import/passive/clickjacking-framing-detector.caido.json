@@ -145,7 +145,7 @@
       }
     ]
   },
-  "id": "e165c283-5c5a-43b6-a73e-e64f4ed1539c",
+  "id": "5452dbdd-fd37-5472-9b7b-ce2e4d1685fe",
   "kind": "passive",
   "name": "Clickjacking (framing) Detector"
 }

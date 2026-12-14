@@ -1,0 +1,91 @@
+{
+  "description": "GraphQL endpoints that look rate-limited at the HTTP layer are often NOT limited per-operation: you can pack many operations into ONE request using query batching (a JSON array of operations) or field aliases (the same mutation requested many times under different alias names). Attackers use",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 GraphQL Batching & Alias Abuse Prober\n * ============================================================================\n *  WHAT IT DOES\n *    GraphQL endpoints that look rate-limited at the HTTP layer are often NOT\n *    limited per-operation: you can pack many operations into ONE request using\n *    query batching (a JSON array of operations) or field aliases (the same\n *    mutation requested many times under different alias names). Attackers use\n *    this to brute-force OTPs/logins/coupons and to amplify cost (DoS).\n *\n *    This takes a GraphQL request (right-click one hitting /graphql) and sends:\n *      1) an ARRAY-batched request with the same operation repeated N times, and\n *      2) an ALIAS-batched single operation requesting the field N times,\n *    then flags it if the server honours the batch (2xx with multiple results)\n *    \u2014 i.e. one HTTP request did N operations' worth of work.\n *\n *  HOW TO RUN\n *    Right-click a GraphQL POST -> Run workflow -> GraphQL Batching Prober.\n *\n *  SAFETY\n *    Sends a small batch (N=5) of the SAME operation already in the request, to\n *    an authorised target only. It does not invent mutations.\n *\n *  @param {HttpInput} input  - { request }\n *  @param {SDK} sdk\n *  @returns {Promise<void>}\n */\nexport async function run({ request }, sdk) {\n  if (!request) return;\n  const N = 5;\n\n  const bodyStr = (function (b) {\n    if (!b) return \"\";\n    try { if (typeof b.toText === \"function\") return b.toText(); } catch (e) {}\n    try { if (typeof b.toRaw === \"function\") return sdk.asString(b.toRaw()); } catch (e) {}\n    try { return sdk.asString(b); } catch (e) {}\n    return \"\";\n  })(request.getBody());\n\n  if (!/query|mutation|\\{/.test(bodyStr)) {\n    sdk.console.log(\"GraphQL Batching: body doesn't look like GraphQL; skipping.\");\n    return;\n  }\n\n  // Parse the operation out of the JSON {\"query\": \"...\", \"variables\": {...}}.\n  let op = null, variables = undefined;\n  try {\n    const j = JSON.parse(bodyStr);\n    op = j.query; variables = j.variables;\n  } catch (e) {\n    // Raw GraphQL body (not JSON-wrapped).\n    op = bodyStr;\n  }\n  if (!op) { sdk.console.log(\"GraphQL Batching: no query found.\"); return; }\n\n  // Build the two batched bodies.\n  const arrayBatch = JSON.stringify(\n    Array.from({ length: N }, () => ({ query: op, variables }))\n  );\n\n  async function sendBody(newBody, label) {\n    const spec = request.toSpec();\n    spec.setBody(newBody);\n    try {\n      const res = await sdk.requests.send(spec);\n      const code = res.response.getCode();\n      const rb = (function (b) {\n        try { if (typeof b.toText === \"function\") return b.toText(); } catch (e) {}\n        try { return sdk.asString(b.toRaw()); } catch (e) {}\n        return \"\";\n      })(res.response.getBody());\n      // Count result objects: array batch => N top-level \"data\" keys.\n      const dataHits = (rb.match(/\"data\"/g) || []).length;\n      const errAll = /batch|not allowed|disabled/i.test(rb);\n      return { label, code, dataHits, errAll, len: rb.length };\n    } catch (e) {\n      return { label, code: 0, dataHits: 0, errAll: false, len: 0, err: String(e) };\n    }\n  }\n\n  const r1 = await sendBody(arrayBatch, \"array-batch\");\n\n  // Alias batch only if we can safely rewrite a top-level query (best-effort).\n  let r2 = null;\n  const m = op.match(/^\\s*(query|mutation)?\\s*[\\w$()\\s,:]*\\{\\s*([\\s\\S]+)\\}\\s*$/);\n  if (m) {\n    const inner = m[2].trim();\n    const aliased = Array.from({ length: N }, (_, i) => `a${i}: ${inner}`).join(\"\\n\");\n    const aliasOp = `${m[1] || \"query\"} { ${aliased} }`;\n    r2 = await sendBody(JSON.stringify({ query: aliasOp, variables }), \"alias-batch\");\n  }\n\n  const findings = [];\n  if (r1.code >= 200 && r1.code < 300 && r1.dataHits >= 2 && !r1.errAll) {\n    findings.push(`Array batching honoured: one request returned ${r1.dataHits} results (status ${r1.code}).`);\n  }\n  if (r2 && r2.code >= 200 && r2.code < 300 && r2.dataHits >= 1 && !r2.errAll) {\n    findings.push(`Alias batching honoured: ${N} aliased copies accepted (status ${r2.code}).`);\n  }\n\n  if (findings.length) {\n    await sdk.findings.create({\n      title: \"GraphQL batching allowed (rate-limit / cost amplification risk)\",\n      description:\n        \"This GraphQL endpoint processed a multi-operation batch in a single HTTP request:\\n\\n\" +\n        findings.map((f) => \"  - \" + f).join(\"\\n\") +\n        \"\\n\\nImpact: per-request rate limits can be bypassed (OTP/login/coupon brute force) and \" +\n        \"server cost amplified. Confirm by batching a sensitive mutation (e.g. login) and checking \" +\n        \"all attempts are processed.\\nAuthorized testing only.\",\n      reporter: \"GraphQL Batching Prober\",\n      request: request,\n      dedupeKey: \"gqlbatch|\" + (request.getPath() || \"\"),\n    });\n  } else {\n    sdk.console.log(\"GraphQL Batching: endpoint appears to reject/limit batches.\");\n  }\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "39502942-d1c5-5f3b-b469-2c39cc42254b",
+  "kind": "active",
+  "name": "GraphQL Batching & Alias Abuse Prober"
+}

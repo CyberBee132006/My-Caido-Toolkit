@@ -145,7 +145,7 @@
       }
     ]
   },
-  "id": "c8a96c42-ffe4-4868-9fb7-cacd6ee5ac23",
+  "id": "745f6123-c417-541d-8ad1-b7ed69c87586",
   "kind": "passive",
   "name": "Reflected Input Detector (possible XSS / reflection bugs)"
 }

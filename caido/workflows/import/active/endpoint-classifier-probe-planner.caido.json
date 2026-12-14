@@ -1,0 +1,91 @@
+{
+  "description": "Right-click any request and this looks at the method, path, params, body type and auth, classifies what KIND of endpoint it is, and tells you exactly which of the toolkit's active probers are worth running on it \u2014 so you attack with a plan instead of firing all 33 probers blindly.",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 0
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "active_start",
+        "definition_id": "caido/active-start",
+        "display": {
+          "x": 80,
+          "y": 40
+        },
+        "id": 0,
+        "inputs": [],
+        "name": "Active Start",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "active_end",
+        "definition_id": "caido/active-end",
+        "display": {
+          "x": 80,
+          "y": 340
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Active End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": 80,
+          "y": 180
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$active_start.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$active_start.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  ACTIVE WORKFLOW \u2014 Endpoint Classifier & Probe Planner\n * ============================================================================\n *  WHAT IT DOES\n *    Right-click any request and this looks at the method, path, params, body\n *    type and auth, classifies what KIND of endpoint it is, and tells you\n *    exactly which of the toolkit's active probers are worth running on it \u2014\n *    so you attack with a plan instead of firing all 33 probers blindly.\n *    It sends NO probe traffic itself; it only reads the request and writes a\n *    Finding with the recommended next steps.\n *\n *  HOW TO RUN\n *    Right-click a request -> Run workflow -> Endpoint Probe Planner.\n *    Read the Finding it creates (Logging -> Findings) for the suggested probers.\n *\n *  @param {HttpInput} input  - { request }\n *  @param {SDK} sdk\n *  @returns {Promise<void>}\n */\nexport async function run({ request }, sdk) {\n  if (!request) return;\n\n  const method = (request.getMethod() || \"GET\").toUpperCase();\n  const path = request.getPath() || \"/\";\n  const query = request.getQuery() || \"\";\n  // Body text, read defensively across SDK versions.\n  const body = (function (b) {\n    if (!b) return \"\";\n    try { if (typeof b.toText === \"function\") return b.toText(); } catch (e) {}\n    try { if (typeof b.toRaw === \"function\") return sdk.asString(b.toRaw()); } catch (e) {}\n    try { return sdk.asString(b); } catch (e) {}\n    return \"\";\n  })(request.getBody());\n  const hay = (path + \"?\" + query + \" \" + body).toLowerCase();\n\n  const plan = [];       // recommended probers\n  const tags = [];       // endpoint classification\n\n  const has = (re) => re.test(hay);\n  const stateChanging = [\"POST\", \"PUT\", \"PATCH\", \"DELETE\"].includes(method);\n\n  // --- classify + map to probers ------------------------------------------\n  if (has(/[?&](id|uid|user|account|order|invoice|doc|pid|gid|num|ref)=?/)) {\n    tags.push(\"object-id param\"); plan.push(\"IDOR/BOLA id-walk prober\", \"run authmatrix.py with 2+ roles\");\n  }\n  if (has(/[?&](url|uri|redirect|next|return|callback|dest|link|feed|webhook)=/)) {\n    tags.push(\"url-ish param\"); plan.push(\"SSRF prober\", \"Open-Redirect prober\");\n  }\n  if (has(/[?&](file|path|page|template|include|load|download|img|doc)=/)) {\n    tags.push(\"file/path param\"); plan.push(\"Path Traversal / LFI prober\");\n  }\n  if (has(/search|q=|query=|keyword|filter/)) {\n    tags.push(\"search/reflection\"); plan.push(\"XSS probers (all 7 variants)\", \"SQLi prober\", \"SSTI prober\");\n  }\n  if (has(/login|signin|auth|token|session|password|reset/)) {\n    tags.push(\"auth surface\"); plan.push(\"Auth-bypass prober\", \"Rate-limit prober\", \"JWT alg:none convert\", \"NoSQLi prober\");\n  }\n  if (has(/graphql/)) {\n    tags.push(\"graphql\"); plan.push(\"GraphQL Introspection prober\", \"GraphQL Batching prober\");\n  }\n  if (has(/upload|import|file=|multipart/) || /multipart\\/form-data/i.test(query + body)) {\n    tags.push(\"file upload\"); plan.push(\"File-upload checks (ext/content-type/path)\");\n  }\n  if (has(/\\/api\\/|\\/v\\d\\/|\\.json|application\\/json/)) {\n    tags.push(\"API/JSON\"); plan.push(\"Mass-assignment prober\", \"HTTP method tamper\", \"BOLA id-walk\");\n  }\n  if (has(/admin|internal|debug|config|setting|actuator/)) {\n    tags.push(\"privileged path\"); plan.push(\"401/403 bypass prober\", \"run authmatrix.py (privilege escalation)\");\n  }\n  if (stateChanging) {\n    tags.push(method + \" (state-changing)\"); plan.push(\"CSRF-token check prober\", \"Parameter Pollution prober\");\n  }\n  if (has(/<\\?xml|application\\/xml|text\\/xml|soap/)) {\n    tags.push(\"XML body\"); plan.push(\"XXE prober\");\n  }\n\n  if (plan.length === 0) {\n    plan.push(\"Low signal \u2014 static or simple GET. Passive workflows cover it; move on.\");\n  }\n\n  // De-duplicate the plan.\n  const uniq = [...new Set(plan)];\n\n  const finding = {\n    title: \"Probe plan: \" + (tags.length ? tags.join(\", \") : \"low-signal\") + \" \u2014 \" + method + \" \" + path,\n    description:\n      \"Endpoint classified as: \" + (tags.join(\", \") || \"none notable\") + \".\\n\\n\" +\n      \"Recommended next probes (right-click -> Run workflow, or the named CLI):\\n\" +\n      uniq.map((p) => \"  - \" + p).join(\"\\n\") +\n      \"\\n\\nThis planner sent no traffic; it only read the request.\",\n    reporter: \"Endpoint Probe Planner\",\n    request: request,\n    dedupeKey: method + \" \" + path,\n  };\n  await sdk.findings.create(finding);\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "1b57c6cb-1c1b-5908-b914-c86fdbbdfbc2",
+  "kind": "active",
+  "name": "Endpoint Classifier & Probe Planner"
+}
