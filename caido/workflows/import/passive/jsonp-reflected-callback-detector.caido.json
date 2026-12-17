@@ -1,0 +1,151 @@
+{
+  "description": "Detects JSONP endpoints: a request carrying a callback-style parameter (callback, cb, jsonp, json_callback, ...) whose VALUE is reflected back at the start of the response as a JavaScript function-call wrapper, e.g. myCallback({\"user\":\"admin\", ...})",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 JSONP / Reflected Callback Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Detects JSONP endpoints: a request carrying a callback-style parameter\n *    (callback, cb, jsonp, json_callback, ...) whose VALUE is reflected back at\n *    the start of the response as a JavaScript function-call wrapper, e.g.\n *        myCallback({\"user\":\"admin\", ...})\n *    served with a JS content-type. JSONP is a double bug magnet:\n *      1. CROSS-SITE DATA THEFT \u2014 any site can <script src=...> the endpoint and\n *         read the (often authenticated) JSON if there is no origin check.\n *      2. REFLECTED XSS \u2014 if the callback name is not validated, an attacker\n *         controls raw JavaScript before the parens: callback=alert(1)//\n *\n *    PASSIVE: observes only. Prove the XSS variant by changing the callback\n *    name to a payload in Replay; prove the data-theft variant by requesting it\n *    from an unrelated origin without the session cookie.\n *\n *  WHY REGEX\n *    A single anchored regex models the JSONP response shape \u2014 optional\n *    leading junk, then identifier(  \u2014 and we confirm the identifier equals the\n *    reflected parameter value, which is what distinguishes JSONP from an\n *    ordinary JS file that merely starts with a function call.\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input   - { request, response }\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  const headerVal = (obj, name) => {\n    const headers = (obj.getHeaders && obj.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n\n  // Candidate callback parameter names (case-insensitive).\n  const CB_NAMES = /^(callback|cb|jsonp|jsonpcallback|json_callback|jsoncallback|jcb|cbfunc|func|method|onload)$/i;\n\n  const query = request.getQuery() || \"\";\n  const pairs = query.split(\"&\").filter(Boolean);\n  let cbName = null, cbVal = null;\n  for (const pair of pairs) {\n    const eq = pair.indexOf(\"=\");\n    if (eq === -1) continue;\n    const name = pair.slice(0, eq);\n    if (!CB_NAMES.test(name)) continue;\n    let value = pair.slice(eq + 1);\n    try { value = decodeURIComponent(value.replace(/\\+/g, \" \")); } catch (e) {}\n    if (value && value.length >= 2 && value.length < 120) { cbName = name; cbVal = value; break; }\n  }\n  if (!cbVal) return;\n\n  // Response must look like executable JS (that is how a JSONP reply is served).\n  const ctype = (headerVal(response, \"content-type\") || \"\").toLowerCase();\n  const jsType = ctype.includes(\"javascript\") || ctype.includes(\"ecmascript\") ||\n                 ctype.includes(\"application/json-p\") || ctype === \"\";\n\n  const body = bodyToString(response.getBody());\n  if (!body) return;\n\n  // Is the reflected callback value used as the wrapping function name?\n  // Escape regex metachars in the (attacker-influenced) value before building a RegExp.\n  const safe = cbVal.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\");\n  const wrap = new RegExp(\"(^|[^\\\\w$.])\" + safe + \"\\\\s*\\\\(\");\n  const reflectedAsCall = wrap.test(body.slice(0, 600));\n  if (!reflectedAsCall) return;\n\n  // Classify the callback name: validated identifier vs attacker-controllable JS.\n  const strictIdent = /^[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*$/.test(cbVal);\n  const hasJsMeta   = /[()<>'\"`;=\\/]/.test(cbVal);\n\n  // Cross-origin exposure: no ACAO restriction + no cookie-independent check is\n  // the dangerous case; we at least record whether CORS is wide open too.\n  const acao = (headerVal(response, \"access-control-allow-origin\") || \"\").trim();\n\n  sdk.console.log(`[JSONP] ${request.getPath()} wraps response in ${cbName}=${cbVal}(...)`);\n\n  await sdk.findings.create({\n    title: hasJsMeta\n      ? \"JSONP callback not validated \u2014 reflected XSS via callback name\"\n      : \"JSONP endpoint (cross-site data theft risk)\",\n    description:\n      `${request.getMethod()} ${request.getPath()} (${request.getHost()}) is JSONP: the \"${cbName}\" ` +\n      `parameter value is reflected as the wrapping function \u2014 ${cbVal}(...).\\n\\n` +\n      (hasJsMeta\n        ? `The callback name contains JS metacharacters and was reflected un-sanitised, so an ` +\n          `attacker controls raw JavaScript (e.g. ${cbName}=alert(document.domain)//). That is ` +\n          `reflected XSS.\\n\\n`\n        : `The callback name currently looks like a plain identifier${strictIdent ? \"\" : \"\"}, but ` +\n          `test it with metacharacters in Replay to confirm it is validated.\\n\\n`) +\n      `Separately, any site can <script src> this endpoint and read the JSON cross-origin ` +\n      `(ACAO: ${acao || \"not set\"}). If the data is authenticated/sensitive, that is a ` +\n      `leak.\\n\\nFix: prefer CORS+JSON over JSONP; if JSONP is required, allow-list the callback ` +\n      `name to [A-Za-z0-9_$.]+ and never return sensitive data. (CWE-79 / CWE-345)`,\n    reporter: \"Passive: JSONP Callback Detector\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "62337e2d-5d63-559d-bcbb-bcf795fc57c3",
+  "kind": "passive",
+  "name": "JSONP / Reflected Callback Detector"
+}

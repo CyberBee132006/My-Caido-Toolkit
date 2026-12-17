@@ -293,11 +293,15 @@ function renderWorkflows() {
         `<p class="wf-how">${k.how}</p>` +
         `<div class="wf-grid">` +
           wf.map((w) =>
-            `<div class="wf ${kind}">` +
+            `<div class="wf ${kind}" data-wf="${escapeHtml(w.path)}" data-title="${escapeHtml(w.title)}">` +
               `<div class="wf-main">` +
                 `<div class="wf-title"><span class="badge ${kind}">${kind}</span> <b>${escapeHtml(w.title)}</b></div>` +
                 (w.summary ? `<div class="wf-sum">${escapeHtml(w.summary)}</div>` : "") +
-                `<div class="path">${escapeHtml(w.path)}</div>` +
+                `<div class="path" title="Click to view code">${escapeHtml(w.path)}</div>` +
+              `</div>` +
+              `<div class="wf-actions">` +
+                `<button class="wf-view" type="button">&lt;/&gt; View code</button>` +
+                `<a class="wf-raw" href="${escapeHtml(w.path)}" target="_blank" rel="noopener">Open raw &#8599;</a>` +
               `</div>` +
             `</div>`).join("") +
         `</div>` +
@@ -309,6 +313,77 @@ function renderWorkflows() {
     `and <a href="#" class="doc-link" data-doc="INSTALL.md">INSTALL.md</a>.</p>`;
   $("#workflow-list").innerHTML = html;
 }
+
+/* ---------- workflow source-code viewer ----------
+ * The Workflows tab lists each scan, but the whole point is to READ and copy the
+ * .js. openWorkflowCode() fetches the exact file the site serves and shows it
+ * line-numbered in a modal, with Copy + a Raw link. Comment lines are dimmed for
+ * readability. Everything is HTML-escaped — the code is DISPLAYED, never run. */
+function renderCodeLines(text) {
+  return text.replace(/\r\n/g, "\n").split("\n").map((line) => {
+    const trimmed = line.trimStart();
+    const isCmt = trimmed.startsWith("//") || trimmed.startsWith("*") ||
+                  trimmed.startsWith("/*") || trimmed.startsWith("*/");
+    return `<span class="row${isCmt ? " cmt" : ""}"><span class="n"></span>` +
+           `<span class="t">${escapeHtml(line) || " "}</span></span>`;
+  }).join("\n");
+}
+
+let CODE_LAST_FOCUS = null;
+async function openWorkflowCode(path, title) {
+  const modal = $("#code-modal");
+  if (!modal) return;
+  CODE_LAST_FOCUS = document.activeElement;
+  $("#code-modal-title").textContent = title || path.split("/").pop();
+  $("#code-modal-path").textContent = path;
+  $("#code-raw").setAttribute("href", path);
+  const body = $("#code-modal-body");
+  body.innerHTML = '<p class="muted" style="padding:20px">Loading\u2026</p>';
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  $("#code-close").focus();
+
+  let text = "";
+  try { text = await fetchText(path); }
+  catch (e) {
+    body.innerHTML = `<p class="muted" style="padding:20px">Could not load <code>${escapeHtml(path)}</code>. ${escapeHtml(e.message)}<br>Serve the site over http:// (not file://).</p>`;
+    return;
+  }
+  body.innerHTML = `<pre class="codeview"><code>${renderCodeLines(text)}</code></pre>`;
+  body.scrollTop = 0;
+
+  const copyBtn = $("#code-copy");
+  copyBtn.textContent = "Copy";
+  copyBtn.onclick = () => navigator.clipboard.writeText(text)
+    .then(() => { copyBtn.textContent = "Copied \u2713"; setTimeout(() => (copyBtn.textContent = "Copy"), 1500); })
+    .catch(() => { copyBtn.textContent = "Copy failed"; });
+}
+function closeWorkflowCode() {
+  const modal = $("#code-modal");
+  if (!modal || !modal.classList.contains("open")) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  if (CODE_LAST_FOCUS && CODE_LAST_FOCUS.focus) CODE_LAST_FOCUS.focus();
+}
+/* Wire the modal's close affordances once (modal markup is in index.html). */
+(function wireCodeModal() {
+  const modal = $("#code-modal");
+  if (!modal) return;
+  $("#code-close").addEventListener("click", closeWorkflowCode);
+  modal.querySelector(".code-modal-backdrop").addEventListener("click", closeWorkflowCode);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeWorkflowCode(); });
+})();
+/* Delegated: the "View code" button, the card, or the path opens the viewer.
+ * (Added once at document level, so it survives every renderWorkflows() redraw.) */
+document.addEventListener("click", (e) => {
+  const card = e.target.closest(".wf[data-wf]");
+  if (!card) return;
+  if (e.target.closest("a")) return;           // let "Open raw" link work normally
+  e.preventDefault();
+  openWorkflowCode(card.dataset.wf, card.dataset.title);
+});
 
 /* ---------- checklist ----------
  * Loads web/data/checklist.json (282 checks harvested from "My Cyber Checklist")

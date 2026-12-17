@@ -1,0 +1,151 @@
+{
+  "description": "Flags when a user-controlled parameter value is reflected INTO a CSS context in the response \u2014 inside a <style>...</style> block, inside a style=\"...\" attribute, or inside a url(...) / @import built from input. Reflection into CSS is the root of CSS injection: data exfiltration via",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 CSS Injection / Style-Context Reflection Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Flags when a user-controlled parameter value is reflected INTO a CSS\n *    context in the response \u2014 inside a <style>...</style> block, inside a\n *    style=\"...\" attribute, or inside a url(...) / @import built from input.\n *    Reflection into CSS is the root of CSS injection: data exfiltration via\n *    attribute selectors + url() (stealing CSRF tokens / input values), UI\n *    redress, and in older/relaxed parsers a pivot to script execution\n *    (expression(), -moz-binding, </style> break-out to HTML).\n *\n *    This is PASSIVE: it only observes natural traffic you generate while\n *    browsing \u2014 it injects nothing. Confirm/escalate with the active\n *    \"CSS Injection Prober\" and payloads in payloads/xss/.\n *\n *  WHY REGEX\n *    We locate the reflected value, then test the ~120 chars BEFORE it against\n *    regexes that recognise \"are we currently inside CSS?\" \u2014 an open <style>\n *    with no closing tag yet, an unclosed style= attribute, or a url(/@import\n *    token. That context test is what separates a real CSS-injection lead from\n *    a harmless reflection elsewhere on the page.\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input   - { request, response }\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  // --- tiny helpers (same shape the other passive workflows use) ------------\n  const headerVal = (obj, name) => {\n    const headers = (obj.getHeaders && obj.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n\n  // Only HTML/CSS responses can carry a CSS context.\n  const ctype = (headerVal(response, \"content-type\") || \"\").toLowerCase();\n  if (!(ctype.includes(\"html\") || ctype.includes(\"css\") || ctype === \"\")) return;\n\n  const body = bodyToString(response.getBody());\n  if (!body) return;\n\n  // --- candidate values: query params ---------------------------------------\n  const query = request.getQuery() || \"\";\n  const pairs = query.split(\"&\").filter(Boolean);\n\n  // Regexes that answer: \"is index i inside a CSS context?\"\n  const inStyleBlock = (before) => {\n    const lastOpen  = before.toLowerCase().lastIndexOf(\"<style\");\n    const lastClose = before.toLowerCase().lastIndexOf(\"</style\");\n    return lastOpen !== -1 && lastOpen > lastClose;\n  };\n  const inStyleAttr = (before) => /style\\s*=\\s*([\"'])[^\"']*$/i.test(before);\n  const inCssUrl    = (before) => /(url\\s*\\(|@import)[^;{}]*$/i.test(before);\n\n  const CSS_META = /[{}();:<>\\\\\"']/; // chars that let you break out of / abuse CSS\n\n  const hits = [];\n  for (const pair of pairs) {\n    const eq = pair.indexOf(\"=\");\n    if (eq === -1) continue;\n    const name = pair.slice(0, eq);\n    let value = pair.slice(eq + 1);\n    try { value = decodeURIComponent(value.replace(/\\+/g, \" \")); } catch (e) {}\n    if (!value || value.length < 4) continue;   // skip noise\n    if (/^[0-9]+$/.test(value)) continue;        // skip pure-numeric ids\n\n    // Find every reflection of the value and test the preceding context.\n    let from = 0, idx;\n    while ((idx = body.indexOf(value, from)) !== -1) {\n      const before = body.slice(Math.max(0, idx - 120), idx);\n      let where = null;\n      if (inStyleBlock(before)) where = \"<style> block\";\n      else if (inStyleAttr(before)) where = \"style= attribute\";\n      else if (inCssUrl(before)) where = \"url()/@import\";\n      if (where) {\n        hits.push({ name, value, where, meta: CSS_META.test(value) });\n        break; // one hit per param is enough to report\n      }\n      from = idx + value.length;\n    }\n  }\n\n  if (!hits.length) return;\n\n  const anyMeta = hits.some((h) => h.meta);\n  const lines = hits\n    .map((h) => `  - param \"${h.name}\" reflected inside ${h.where}` +\n                (h.meta ? \" (value already contains CSS metacharacters { } ; : ( ) )\" : \"\"))\n    .join(\"\\n\");\n\n  sdk.console.log(`[CSS-Injection] ${request.getPath()} reflects ${hits.length} param(s) into a CSS context`);\n\n  await sdk.findings.create({\n    title: anyMeta\n      ? \"CSS injection likely \u2014 input reflected into CSS with metacharacters\"\n      : \"Input reflected into a CSS context (possible CSS injection)\",\n    description:\n      `${request.getMethod()} ${request.getPath()} (${request.getHost()}) reflects user input into CSS:\\n` +\n      `${lines}\\n\\n` +\n      `Impact: attribute-selector + url() exfiltration of secrets rendered on the page ` +\n      `(CSRF tokens, partial passwords), UI redressing, and </style> break-out to HTML/JS ` +\n      `when the value is not encoded. Prove it with the active \"CSS Injection Prober\" and ` +\n      `payloads/xss/.\\n\\nFix: CSS-context output encoding; never build <style>, style= or ` +\n      `url() from untrusted input; strict CSP (style-src). (CWE-79 / CWE-116)`,\n    reporter: \"Passive: CSS Injection Detector\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "bdd3fbe7-83f6-5dac-a418-d31ace6ec7af",
+  "kind": "passive",
+  "name": "CSS Injection / Style-Context Reflection Detector"
+}

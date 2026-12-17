@@ -12,7 +12,7 @@
 <meta name="referrer" content="no-referrer" />
 <title>My-Caido — Bug Bounty & Pentest Toolkit</title>
 <meta name="description" content="A Caido-based web/API pentest toolkit: passive & active scanning workflows, 30+ payload sets, OWASP+ vulnerability explainers, a 300+ item pentest checklist, and a step-by-step usage guide." />
-<link rel="stylesheet" href="assets/style.css?v=8" />
+<link rel="stylesheet" href="assets/style.css?v=9" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
 </head>
 <body>
@@ -184,10 +184,32 @@
 </main>
 
 <footer>
-  <p>My-Caido toolkit · <a href="https://github.com/praneeth132006/My-Caido-" target="_blank" rel="noopener">GitHub</a>
+  <p>My-Caido toolkit · <a href="https://cyberbee132006.github.io/My-Caido-Toolkit/" target="_blank" rel="noopener">Live site</a>
+     · <a href="https://github.com/praneeth132006/My-Caido" target="_blank" rel="noopener">GitHub</a>
+     · <a href="#" class="doc-link" data-doc="FEATURES.md">Features &amp; how-to</a>
      · Built for learning. Read the code, break it, improve it. Checklist progress is saved in your browser.</p>
 </footer>
+<!-- Workflow source-code viewer (populated by app.js openWorkflowCode()).
+     Hidden until a workflow's "View code" button is clicked. Shows the exact
+     .js the site serves, with line numbers, a Copy button and a Raw link. -->
+<div id="code-modal" class="code-modal" aria-hidden="true">
+  <div class="code-modal-backdrop" data-close="1"></div>
+  <div class="code-dialog" role="dialog" aria-modal="true" aria-labelledby="code-modal-title">
+    <div class="code-modal-head">
+      <div class="code-modal-titlewrap">
+        <h3 id="code-modal-title"></h3>
+        <div id="code-modal-path" class="code-modal-path mono"></div>
+      </div>
+      <div class="code-modal-actions">
+        <button id="code-copy" class="copy-btn" type="button">Copy</button>
+        <a id="code-raw" class="code-raw" href="#" target="_blank" rel="noopener">Raw &#8599;</a>
+        <button id="code-close" class="code-close" type="button" aria-label="Close">&#10005;</button>
+      </div>
+    </div>
+    <div id="code-modal-body" class="code-modal-body"><p class="muted">Loading&#8230;</p></div>
+  </div>
+</div>
 
-<script src="assets/app.js?v=8"></script>
+<script src="assets/app.js?v=9"></script>
 </body>
 </html>

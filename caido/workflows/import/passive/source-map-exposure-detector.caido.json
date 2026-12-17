@@ -1,0 +1,151 @@
+{
+  "description": "Flags JavaScript/CSS responses that advertise a source map \u2014 the \"//# sourceMappingURL=app.min.js.map\" footer (or a SourceMap: response header). Published .map files de-minify the bundle back into original, commented source: internal paths, developer comments, unused/admin API",
+  "edition": 2,
+  "graph": {
+    "edges": [
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 5
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 2
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 2
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 4
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "true",
+          "node_id": 4
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 3
+        }
+      },
+      {
+        "source": {
+          "exec_alias": "exec",
+          "node_id": 3
+        },
+        "target": {
+          "exec_alias": "exec",
+          "node_id": 1
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "alias": "passive_end",
+        "definition_id": "caido/passive-end",
+        "display": {
+          "x": -50,
+          "y": 240
+        },
+        "id": 1,
+        "inputs": [],
+        "name": "Passive End",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "in_scope",
+        "definition_id": "caido/in-scope",
+        "display": {
+          "x": -30,
+          "y": -40
+        },
+        "id": 2,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "In Scope",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "javascript",
+        "definition_id": "caido/http-code-js",
+        "display": {
+          "x": -50,
+          "y": 140
+        },
+        "id": 3,
+        "inputs": [
+          {
+            "alias": "request",
+            "value": {
+              "data": "$on_intercept_response.request",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "response",
+            "value": {
+              "data": "$on_intercept_response.response",
+              "kind": "ref"
+            }
+          },
+          {
+            "alias": "code",
+            "value": {
+              "data": "/**\n * ============================================================================\n *  PASSIVE WORKFLOW \u2014 Source Map Exposure Detector\n * ============================================================================\n *  WHAT IT DOES\n *    Flags JavaScript/CSS responses that advertise a source map \u2014 the\n *    \"//# sourceMappingURL=app.min.js.map\" footer (or a SourceMap: response\n *    header). Published .map files de-minify the bundle back into original,\n *    commented source: internal paths, developer comments, unused/admin API\n *    routes, feature flags and sometimes hard-coded secrets. It is one of the\n *    highest-ROI recon findings and a staple of real bug-bounty reports.\n *\n *    PASSIVE: it only reads what your browser already downloaded. It does NOT\n *    fetch the .map itself \u2014 it reports the disclosure so you can pull the map\n *    manually (then review it with the \"secrets in response\" workflow).\n *\n *  WHY REGEX\n *    Minifiers emit the pointer in a fixed shape, so a couple of anchored\n *    regexes catch it cleanly across webpack/rollup/esbuild/terser output:\n *      //# sourceMappingURL=...   //@ sourceMappingURL=...   /*# ... *\\/\n *    plus the SourceMap / X-SourceMap response headers.\n *\n *  WIRING\n *    On Intercept Response -> (In Scope) -> Javascript(this) -> Passive End\n *\n *  @param {HttpInput} input   - { request, response }\n *  @param {SDK} sdk\n * ============================================================================\n */\nexport async function run({ request, response }, sdk) {\n  if (!request || !response) return;\n\n  const headerVal = (obj, name) => {\n    const headers = (obj.getHeaders && obj.getHeaders()) || {};\n    const lower = name.toLowerCase();\n    for (const k in headers) if (k.toLowerCase() === lower) return (headers[k] || []).join(\", \");\n    return undefined;\n  };\n  const bodyToString = (body) => {\n    if (!body) return \"\";\n    try { if (typeof body.toText === \"function\") return body.toText(); } catch (e) {}\n    try { if (typeof body.toRaw === \"function\") return sdk.asString(body.toRaw()); } catch (e) {}\n    try { return sdk.asString(body); } catch (e) {}\n    return String(body);\n  };\n\n  const path  = (request.getPath() || \"\").toLowerCase();\n  const ctype = (headerVal(response, \"content-type\") || \"\").toLowerCase();\n\n  // Scope to script/style-ish responses to keep this quiet and accurate.\n  const looksScript = ctype.includes(\"javascript\") || ctype.includes(\"css\") ||\n                      /\\.(js|mjs|css)(\\?|$)/.test(path);\n\n  // 1) Response header advertising the map (either spelling).\n  const hdrMap = headerVal(response, \"sourcemap\") || headerVal(response, \"x-sourcemap\");\n\n  // 2) Direct hit: the request IS a .map file served with 200.\n  const isMapFile = /\\.map(\\?|$)/.test(path) && response.getCode &&\n                    response.getCode() >= 200 && response.getCode() < 300;\n\n  let inlineMatch = null;\n  if (!hdrMap && !isMapFile && looksScript) {\n    const body = bodyToString(response.getBody());\n    if (body) {\n      // Only scan the tail \u2014 the pointer is always near the end of the bundle.\n      const tail = body.length > 4000 ? body.slice(-4000) : body;\n      const m = tail.match(/[\\/*][*@#]\\s*sourceMappingURL\\s*=\\s*([^\\s\"'*]+)/i);\n      if (m) inlineMatch = m[1];\n    }\n  }\n\n  if (!hdrMap && !isMapFile && !inlineMatch) return;\n\n  const detail = isMapFile\n    ? \"the .map file itself is served (200) and publicly readable\"\n    : hdrMap\n      ? `advertised via response header: SourceMap: ${hdrMap}`\n      : `advertised inline: sourceMappingURL=${inlineMatch}`;\n\n  sdk.console.log(`[SourceMap] ${request.getPath()} \u2014 ${detail}`);\n\n  await sdk.findings.create({\n    title: isMapFile ? \"Source map file is publicly accessible\"\n                     : \"Source map exposed (original source recoverable)\",\n    description:\n      `${request.getPath()} (${request.getHost()}) ${detail}.\\n\\n` +\n      `A reachable .map reconstructs the original, un-minified source \u2014 internal ` +\n      `paths, comments, hidden/admin routes, feature flags and occasionally secrets. ` +\n      `Pull the map (open sources in devtools, or fetch the URL) and review it; ` +\n      `grep it with the \"Secrets in response\" workflow.\\n\\n` +\n      `Fix: do not deploy .map files to production (or restrict them to internal IPs / ` +\n      `auth), and strip the sourceMappingURL footer from prod bundles. (CWE-540 / CWE-200)`,\n    reporter: \"Passive: Source Map Exposure Detector\",\n    request: request,\n  });\n}\n",
+              "kind": "string"
+            }
+          }
+        ],
+        "name": "Javascript",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "if_else",
+        "definition_id": "caido/if-else",
+        "display": {
+          "x": -40,
+          "y": 40
+        },
+        "id": 4,
+        "inputs": [
+          {
+            "alias": "condition",
+            "value": {
+              "data": "$in_scope.result",
+              "kind": "ref"
+            }
+          }
+        ],
+        "name": "If/Else",
+        "version": "0.1.0"
+      },
+      {
+        "alias": "on_intercept_response",
+        "definition_id": "caido/on-intercept-response",
+        "display": {
+          "x": -30,
+          "y": -130
+        },
+        "id": 5,
+        "inputs": [],
+        "name": "On Intercept Response",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "id": "cfce6a3f-503e-501b-9eeb-f3a3db8131d8",
+  "kind": "passive",
+  "name": "Source Map Exposure Detector"
+}

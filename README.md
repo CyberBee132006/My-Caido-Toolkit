@@ -15,6 +15,9 @@ into an opinionated bug-hunting workbench:
   *inside* Caido.
 - A **companion guide** for the fields Caido doesn't natively cover (network, cloud, AI/LLM).
 
+> **Live site:** https://cyberbee132006.github.io/My-Caido-Toolkit/ · **Full feature map & how-to:** [FEATURES.md](FEATURES.md)
+> New: the **Workflows** tab now has a built-in **code viewer** (click *View code* on any card), plus regex detectors for **CSS injection** (passive + active), **source-map exposure**, **JSONP callbacks**, and **serialized-object / deserialization**.
+
 ### 🚀 Automation layer (`tools/` — see [TOOLS.md](TOOLS.md))
 The toolkit also automates the parts Caido can't do alone — a *recon → proxy → prove →
 report* pipeline:

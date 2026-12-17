@@ -668,6 +668,14 @@
     },
     {
       "kind": "passive",
+      "name": "css-injection-reflection-detector",
+      "title": "CSS Injection / Style-Context Reflection Detector",
+      "summary": "Flags when a user-controlled parameter value is reflected INTO a CSS",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/css-injection-reflection-detector.js"
+    },
+    {
+      "kind": "passive",
       "name": "directory-listing-detector",
       "title": "Directory Listing Detector",
       "summary": "Flags auto-generated directory index pages (\"Index of /\", Apache/nginx",
@@ -721,6 +729,14 @@
       "summary": "Flags private RFC1918 IPs (10.x, 172.16-31.x, 192.168.x), link-local",
       "run": "Runs automatically while you browse",
       "path": "caido/workflows/passive/internal-ip-disclosure-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "jsonp-callback-detector",
+      "title": "JSONP / Reflected Callback Detector",
+      "summary": "Detects JSONP endpoints: a request carrying a callback-style parameter",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/jsonp-callback-detector.js"
     },
     {
       "kind": "passive",
@@ -796,6 +812,22 @@
     },
     {
       "kind": "passive",
+      "name": "serialized-object-detector",
+      "title": "Serialized Object / Deserialization Surface Detector",
+      "summary": "Scans cookies, query/body parameters and headers for the tell-tale",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/serialized-object-detector.js"
+    },
+    {
+      "kind": "passive",
+      "name": "source-map-exposure-detector",
+      "title": "Source Map Exposure Detector",
+      "summary": "Flags JavaScript/CSS responses that advertise a source map \u2014 the",
+      "run": "Runs automatically while you browse",
+      "path": "caido/workflows/passive/source-map-exposure-detector.js"
+    },
+    {
+      "kind": "passive",
       "name": "sri-missing-detector",
       "title": "Subresource Integrity (SRI) Missing Detector",
       "summary": "Flags <script>/<link> that load from a THIRD-PARTY origin without an",
@@ -865,6 +897,14 @@
       "summary": "For a state-changing request, re-sends it three ways and reports if the",
       "run": "Right-click a request \u2192 Run workflow",
       "path": "caido/workflows/active/csrf-token-check-prober.js"
+    },
+    {
+      "kind": "active",
+      "name": "css-injection-prober",
+      "title": "CSS Injection Prober",
+      "summary": "For the selected request, injects a small set of CSS break-out canaries",
+      "run": "Right-click a request \u2192 Run workflow",
+      "path": "caido/workflows/active/css-injection-prober.js"
     },
     {
       "kind": "active",
